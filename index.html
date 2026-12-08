@@ -1,3 +1,16 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8f5f3">
+  <title>Atelier Note</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+
+<body>
+
 <header>
   <div class="brand">
     <h1>Atelier Note</h1>
@@ -6,6 +19,7 @@
 </header>
 
 <main>
+
   <!-- ホーム -->
   <section id="home" class="page active">
     <h2>ダッシュボード</h2>
@@ -110,7 +124,7 @@
     </div>
   </section>
 
-  <!-- アーカイブ -->
+  <!-- 完成作品 -->
   <section id="archive" class="page">
     <h2>完成作品</h2>
     <p class="muted">
@@ -118,6 +132,149 @@
     </p>
 
     <div id="archiveList"></div>
+  </section>
+
+  <!-- 印刷所情報 -->
+  <section id="printerPage" class="page">
+
+    <h2>印刷所情報</h2>
+
+    <p class="muted">
+      印刷所ごとの仕様や料金を記録できます。
+      保存した情報はほかの作品でも再利用できます。
+    </p>
+
+    <div class="card">
+      <h3>基本情報</h3>
+
+      <label>印刷所名</label>
+      <input id="printerShop" placeholder="例：〇〇印刷">
+
+      <label>公式サイトURL</label>
+      <input id="printerWebsite" type="url"
+        placeholder="https://example.com">
+
+      <label>プラン名</label>
+      <input id="printerPlan" placeholder="例：スタンダードプラン">
+
+      <button type="button" onclick="openPrinterWebsite()">
+        公式サイトを開く ↗
+      </button>
+    </div>
+
+    <div class="card">
+      <h3>本の仕様</h3>
+
+      <label>サイズ</label>
+      <select id="printerSize">
+        <option value="">未設定</option>
+        <option>A5</option>
+        <option>B5</option>
+        <option>A4</option>
+        <option>B6</option>
+        <option>文庫</option>
+        <option>新書</option>
+        <option>その他</option>
+      </select>
+
+      <label>表紙用紙</label>
+      <input id="coverPaper" placeholder="例：アートポスト180kg">
+
+      <label>表紙加工</label>
+      <input id="coverFinish" placeholder="例：マットPP">
+
+      <label>本文用紙</label>
+      <input id="bodyPaper" placeholder="例：上質紙90kg">
+
+      <label>遊び紙</label>
+      <input id="flyleaf"
+        placeholder="例：トレーシングペーパー・ピンク">
+
+      <label>遊び紙の位置</label>
+      <select id="flyleafPosition">
+        <option value="">未設定</option>
+        <option>前のみ</option>
+        <option>後ろのみ</option>
+        <option>前後</option>
+      </select>
+
+      <label>口絵</label>
+      <input id="frontispiece" placeholder="例：カラー4ページ">
+
+      <label>ページ数</label>
+      <input id="printPages" type="number"
+        min="0" placeholder="任意">
+    </div>
+
+    <div class="card">
+      <h3>特殊加工</h3>
+
+      <label>箔押し</label>
+      <input id="foil" placeholder="例：つや消しゴールド">
+
+      <label>箔押し位置・デザイン</label>
+      <input id="foilPosition" placeholder="例：表紙タイトル部分">
+
+      <label>その他の加工</label>
+      <textarea id="otherFinish"
+        placeholder="例：角丸加工、型抜きなど"></textarea>
+    </div>
+
+    <div class="card">
+      <h3>価格・費用</h3>
+
+      <p class="muted">
+        分かる項目だけ入力してください。
+        合計金額だけの記録もできます。
+      </p>
+
+      <label>印刷料金（税込・円）</label>
+      <input id="printPrice" type="number"
+        min="0" placeholder="任意">
+
+      <label>オプション料金（税込・円）</label>
+      <input id="optionPrice" type="number"
+        min="0" placeholder="任意">
+
+      <label>送料（税込・円）</label>
+      <input id="shippingPrice" type="number"
+        min="0" placeholder="任意">
+
+      <label>合計金額（税込・円）</label>
+      <input id="totalPrice" type="number"
+        min="0" placeholder="直接入力もできます">
+
+      <button type="button" class="gray"
+        onclick="calculatePrintPrice()">
+        内訳から合計を計算
+      </button>
+    </div>
+
+    <div class="card">
+      <h3>メモ</h3>
+
+      <textarea id="printerMemoExtra"
+        placeholder="注意事項や次回利用時のメモなど"></textarea>
+    </div>
+
+    <div class="work-actions">
+      <button type="button"
+        id="printerSaveButton"
+        onclick="saveOrUpdatePrinterRecord()">
+        印刷所情報を保存
+      </button>
+    </div>
+
+    <hr>
+
+    <h3>保存した印刷所情報</h3>
+
+    <p class="muted">
+      保存した仕様は、ほかの作品でも再利用できます。
+    </p>
+
+    <div id="printerRecordsList"></div>
+
   </section>
 
   <!-- 設定 -->
@@ -182,6 +339,7 @@
       </button>
     </div>
   </section>
+
 </main>
 
 <!-- 下部ナビゲーション -->
@@ -204,6 +362,10 @@
 
   <button onclick="show('archive')">
     ▣<small>完成作品</small>
+  </button>
+
+  <button onclick="show('printerPage')">
+    ▤<small>印刷所</small>
   </button>
 
   <button onclick="show('settings')">
@@ -290,7 +452,8 @@
 
       <div class="form-buttons">
         <button type="submit">保存する</button>
-        <button type="button" class="gray" onclick="closeModal()">キャンセル</button>
+        <button type="button" class="gray"
+          onclick="closeModal()">キャンセル</button>
       </div>
     </form>
   </div>
@@ -324,166 +487,5 @@
   </div>
 </div>
 
-<!-- ==================================
-     Atelier Note
-     印刷所情報追加
-================================== -->
-
-<div id="printerSection" class="printer-section">
-
-  <h2>印刷所情報</h2>
-
-  <p class="muted">
-    分かる範囲で自由に記録できます。すべて任意入力です。
-  </p>
-
-  <div class="card">
-
-    <h3>基本情報</h3>
-
-    <label>印刷所名</label>
-    <input id="printerShop" placeholder="例：〇〇印刷">
-
-    <label>公式サイトURL</label>
-    <input id="printerWebsite" type="url"
-      placeholder="https://example.com">
-
-    <label>プラン名</label>
-    <input id="printerPlan" placeholder="例：スタンダードプラン">
-
-    <button type="button" onclick="openPrinterWebsite()">
-      公式サイトを開く ↗
-    </button>
-
-  </div>
-
-  <div class="card">
-
-    <h3>本の仕様</h3>
-
-    <label>サイズ</label>
-    <select id="printerSize">
-      <option value="">未設定</option>
-      <option>A5</option>
-      <option>B5</option>
-      <option>A4</option>
-      <option>B6</option>
-      <option>文庫</option>
-      <option>新書</option>
-      <option>その他</option>
-    </select>
-
-    <label>表紙用紙</label>
-    <input id="coverPaper"
-      placeholder="例：アートポスト180kg">
-
-    <label>表紙加工</label>
-    <input id="coverFinish"
-      placeholder="例：マットPP">
-
-    <label>本文用紙</label>
-    <input id="bodyPaper"
-      placeholder="例：上質紙90kg">
-
-    <label>遊び紙</label>
-    <input id="flyleaf"
-      placeholder="例：トレーシングペーパー・ピンク">
-
-    <label>遊び紙の位置</label>
-    <select id="flyleafPosition">
-      <option value="">未設定</option>
-      <option>前のみ</option>
-      <option>後ろのみ</option>
-      <option>前後</option>
-    </select>
-
-    <label>口絵</label>
-    <input id="frontispiece"
-      placeholder="例：カラー4ページ">
-
-    <label>ページ数</label>
-    <input id="printPages" type="number"
-      min="0" placeholder="任意">
-
-  </div>
-
-  <div class="card">
-
-    <h3>特殊加工</h3>
-
-    <label>箔押し</label>
-    <input id="foil"
-      placeholder="例：つや消しゴールド">
-
-    <label>箔押し位置・デザイン</label>
-    <input id="foilPosition"
-      placeholder="例：表紙タイトル部分">
-
-    <label>その他の加工</label>
-    <textarea id="otherFinish"
-      placeholder="例：角丸加工、型抜きなど"></textarea>
-
-  </div>
-
-  <div class="card">
-
-    <h3>価格・費用</h3>
-
-    <p class="muted">
-      分かる項目だけ入力してください。
-      合計金額だけの記録もできます。
-    </p>
-
-    <label>印刷料金（税込・円）</label>
-    <input id="printPrice" type="number"
-      min="0" placeholder="任意">
-
-    <label>オプション料金（税込・円）</label>
-    <input id="optionPrice" type="number"
-      min="0" placeholder="任意">
-
-    <label>送料（税込・円）</label>
-    <input id="shippingPrice" type="number"
-      min="0" placeholder="任意">
-
-    <label>合計金額（税込・円）</label>
-    <input id="totalPrice" type="number"
-      min="0" placeholder="直接入力もできます">
-
-    <button type="button"
-      class="gray"
-      onclick="calculatePrintPrice()">
-      内訳から合計を計算
-    </button>
-
-  </div>
-
-  <div class="card">
-
-    <h3>メモ</h3>
-
-    <textarea id="printerMemoExtra"
-      placeholder="注意事項や次回利用時のメモなど"></textarea>
-
-  </div>
-
-</div>
-
-<div class="work-actions">
-  <button
-    type="button"
-    id="printerSaveButton"
-    onclick="saveOrUpdatePrinterRecord()">
-    印刷所情報を保存
-  </button>
-</div>
-
-<hr>
-
-<h3>保存した印刷所情報</h3>
-
-<p class="muted">
-  保存した仕様は、ほかの作品でも再利用できます。
-</p>
-
-<div id="printerRecordsList"></div>
+</body>
+</html>
