@@ -1,0 +1,1004 @@
+/* ==============================
+   Atelier Note
+   基本デザイン
+============================== */
+
+:root {
+  --theme: #829bbd;
+  --theme-light: #edf2f8;
+  --theme-dark: #536b8b;
+
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --text: #444444;
+  --muted: #929292;
+  --border: #eeeeee;
+  --danger: #d77d7d;
+
+  --radius: 14px;
+  --shadow: 0 3px 14px rgba(0,0,0,0.035);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "Helvetica Neue",
+    "Yu Gothic",
+    "Meiryo",
+    sans-serif;
+  font-size: 14px;
+  line-height: 1.7;
+  padding-bottom: 90px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  border: none;
+  cursor: pointer;
+  background: var(--theme);
+  color: white;
+  padding: 10px 16px;
+  border-radius: 9px;
+  transition: opacity 0.2s;
+}
+
+button:hover {
+  opacity: 0.8;
+}
+
+button.gray {
+  background: #eeeeee;
+  color: #555555;
+}
+
+button.red {
+  background: #f5e7e7;
+  color: #b56e6e;
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+
+/* ==============================
+   ヘッダー
+============================== */
+
+header {
+  background: white;
+  border-bottom: 1px solid var(--border);
+  padding: 20px;
+}
+
+.brand {
+  max-width: 960px;
+  margin: auto;
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  color: var(--theme-dark);
+}
+
+.brand p {
+  margin: 2px 0 0;
+  color: #aaaaaa;
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+
+/* ==============================
+   メインレイアウト
+============================== */
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+
+.page {
+  display: none;
+}
+
+.page.active {
+  display: block;
+}
+
+.page h2 {
+  font-size: 21px;
+  font-weight: 600;
+  margin: 0 0 22px;
+}
+
+h3 {
+  font-size: 16px;
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+
+/* ==============================
+   カード
+============================== */
+
+.card,
+.work-card,
+.deadline-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+
+.work-card h3 {
+  margin-bottom: 4px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.section-heading h3 {
+  margin: 0;
+}
+
+
+/* ==============================
+   統計表示
+============================== */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 30px;
+}
+
+.stat {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+.stat small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.stat strong {
+  display: block;
+  font-size: 25px;
+  font-weight: 600;
+  margin-top: 5px;
+  color: var(--theme-dark);
+}
+
+
+/* ==============================
+   入力フォーム
+============================== */
+
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 16px 0 6px;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  border: 1px solid #e5e5e5;
+  border-radius: 9px;
+  padding: 11px 12px;
+  background: white;
+  color: var(--text);
+  outline: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--theme);
+  box-shadow: 0 0 0 3px var(--theme-light);
+}
+
+textarea {
+  resize: vertical;
+}
+
+input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--theme);
+}
+
+.check-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.check-label input {
+  width: auto;
+}
+
+.filter-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0 18px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+
+/* ==============================
+   進捗バー
+============================== */
+
+.progress-track {
+  width: 100%;
+  height: 7px;
+  background: #eeeeee;
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 12px 0 8px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--theme);
+  border-radius: 20px;
+  transition: width 0.3s;
+}
+
+
+/* ==============================
+   作品操作
+============================== */
+
+.work-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.work-actions button {
+  font-size: 12px;
+  padding: 8px 12px;
+}
+
+
+/* ==============================
+   モーダル
+============================== */
+
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(30,30,30,0.42);
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.modal-box {
+  background: white;
+  border-radius: 18px;
+  padding: 24px;
+  width: 100%;
+  max-width: 520px;
+  margin: 30px auto;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.12);
+}
+
+.modal-box.wide {
+  max-width: 760px;
+}
+
+.form-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.form-buttons button {
+  flex: 1;
+}
+
+
+/* ==============================
+   下部ナビゲーション
+============================== */
+
+nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: white;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 8px 3px calc(8px + env(safe-area-inset-bottom));
+  z-index: 500;
+}
+
+nav button {
+  background: transparent;
+  color: #999999;
+  padding: 5px 2px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 19px;
+}
+
+nav button small {
+  font-size: 9px;
+}
+
+nav button:hover {
+  color: var(--theme-dark);
+  opacity: 1;
+}
+
+
+
+/* ==============================
+   Atelier Note
+   機能別デザイン
+============================== */
+
+
+/* ==============================
+   進捗入力
+============================== */
+
+.stage-tools {
+  background: var(--theme-light);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 18px;
+}
+
+.stage-tools button {
+  margin: 4px 4px 4px 0;
+  font-size: 12px;
+}
+
+.page-progress {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+
+.page-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.page-progress-header button {
+  font-size: 11px;
+  padding: 7px 10px;
+}
+
+.stage-checks {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+.stage-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #fafafa;
+  border-radius: 8px;
+  padding: 8px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.stage-check input {
+  width: auto;
+}
+
+
+/* ==============================
+   一括操作
+============================== */
+
+.bulk-panel {
+  background: var(--theme-light);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.bulk-panel h3 {
+  margin-bottom: 8px;
+}
+
+.bulk-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.bulk-row select {
+  flex: 1;
+  min-width: 100px;
+  background: white;
+}
+
+.bulk-row button {
+  font-size: 12px;
+  padding: 9px 12px;
+}
+
+.selected-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 10px 0;
+}
+
+.selected-pages label {
+  margin: 0;
+  padding: 7px 10px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-weight: 400;
+}
+
+
+/* ==============================
+   表紙・裏表紙
+============================== */
+
+.cover-section {
+  background: var(--theme-light);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.cover-section h3 {
+  color: var(--theme-dark);
+}
+
+.cover-section .stage-checks {
+  margin-top: 12px;
+}
+
+
+/* ==============================
+   優先度
+============================== */
+
+.priority {
+  display: inline-block;
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.priority-high {
+  background: #fae9e9;
+  color: #b66b6b;
+}
+
+.priority-medium {
+  background: #f8f1dc;
+  color: #9a8244;
+}
+
+.priority-low {
+  background: #eaf2eb;
+  color: #68896e;
+}
+
+
+/* ==============================
+   締切管理
+============================== */
+
+.deadline-card {
+  border-left: 4px solid var(--theme);
+}
+
+.deadline-days {
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--theme-dark);
+  margin: 8px 0;
+}
+
+.deadline-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  margin: 15px 0;
+}
+
+.deadline-item {
+  background: var(--theme-light);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.deadline-item small {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.deadline-item strong {
+  display: block;
+  font-size: 17px;
+  margin-top: 5px;
+  color: var(--theme-dark);
+}
+
+.deadline-status {
+  padding: 13px;
+  border-radius: 10px;
+  margin: 12px 0;
+  font-size: 12px;
+}
+
+.deadline-status.success {
+  background: #edf5ed;
+  color: #628467;
+}
+
+.deadline-status.warning {
+  background: #fbf0e9;
+  color: #ad7653;
+}
+
+
+/* ==============================
+   カレンダー
+============================== */
+
+.calendar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.calendar-heading strong {
+  font-size: 17px;
+}
+
+.weekdays,
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+
+.weekdays span {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 7px 0;
+}
+
+.day {
+  aspect-ratio: 1;
+  border-radius: 9px;
+  padding: 2px;
+  background: white;
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.day.blank {
+  visibility: hidden;
+}
+
+.day.today {
+  border: 2px solid var(--theme);
+  color: var(--theme-dark);
+}
+
+.day.off {
+  background: var(--theme-light);
+  color: var(--theme-dark);
+  border-color: var(--theme);
+}
+
+.day.past {
+  opacity: 0.4;
+}
+
+
+/* ==============================
+   テーマカラー選択
+============================== */
+
+.theme-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.theme-option {
+  background: white;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 10px 5px;
+  font-size: 11px;
+}
+
+.theme-option.selected {
+  border: 2px solid var(--theme);
+  background: var(--theme-light);
+}
+
+.theme-swatch {
+  width: 100%;
+  height: 30px;
+  border-radius: 7px;
+  margin-bottom: 7px;
+}
+
+
+/* ==============================
+   休み設定・工程一覧
+============================== */
+
+.rest-days {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.rest-days label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #fafafa;
+  padding: 9px;
+  border-radius: 8px;
+  margin: 0;
+  font-weight: 400;
+}
+
+.rest-days input {
+  width: auto;
+}
+
+#stageList .section-heading {
+  border-bottom: 1px solid var(--border);
+  padding: 8px 0;
+  margin: 0;
+}
+
+#stageList button {
+  font-size: 11px;
+  padding: 6px 10px;
+}
+
+
+/* ==============================
+   印刷所情報
+============================== */
+
+.printer-info {
+  background: var(--theme-light);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+}
+
+.printer-info p {
+  margin: 5px 0;
+  font-size: 12px;
+}
+
+.printer-info a {
+  color: var(--theme-dark);
+  overflow-wrap: anywhere;
+}
+
+
+/* ==============================
+   アーカイブ
+============================== */
+
+.archive-label {
+  display: inline-block;
+  background: var(--theme-light);
+  color: var(--theme-dark);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+
+/* ==============================
+   スマホ対応
+============================== */
+
+@media (max-width: 600px) {
+
+  header {
+    padding: 16px;
+  }
+
+  .brand h1 {
+    font-size: 23px;
+  }
+
+  main {
+    padding: 20px 13px;
+  }
+
+  .page h2 {
+    font-size: 19px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 9px;
+  }
+
+  .stat {
+    padding: 12px;
+  }
+
+  .stat strong {
+    font-size: 22px;
+  }
+
+  .card,
+  .work-card,
+  .deadline-card {
+    padding: 14px;
+  }
+
+  .modal {
+    padding: 8px;
+  }
+
+  .modal-box {
+    padding: 17px;
+    margin: 12px auto;
+  }
+
+  .stage-checks {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .theme-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .deadline-grid {
+    gap: 7px;
+  }
+
+  .deadline-item {
+    padding: 10px;
+  }
+
+  .deadline-item strong {
+    font-size: 15px;
+  }
+
+  .day {
+    font-size: 11px;
+    border-radius: 7px;
+  }
+
+  .work-actions button {
+    flex: 1;
+  }
+
+  nav button small {
+    font-size: 8px;
+  }
+
+  .form-buttons {
+    flex-direction: column;
+  }
+}
+
+
+/* =================================
+   Atelier Note
+   印刷所管理デザイン
+================================= */
+
+.printer-section {
+  margin-top: 20px;
+}
+
+.printer-section h2 {
+  margin-bottom: 8px;
+}
+
+.printer-section .card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  margin: 15px 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.025);
+}
+
+.printer-section .card h3 {
+  color: var(--theme-dark);
+  font-size: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.printer-section label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 14px 0 6px;
+}
+
+.printer-section input,
+.printer-section select,
+.printer-section textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 11px;
+  background: #fff;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.printer-section textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.printer-section input:focus,
+.printer-section select:focus,
+.printer-section textarea:focus {
+  outline: none;
+  border-color: var(--theme);
+  box-shadow: 0 0 0 3px var(--theme-light);
+}
+
+.printer-section .muted {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.printer-section button {
+  margin-top: 12px;
+}
+
+.printer-section #printerRecordsList {
+  display: grid;
+  gap: 12px;
+}
+
+.printer-section .printer-info {
+  background: var(--theme-light);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 15px;
+}
+
+.printer-section .printer-info h3 {
+  color: var(--theme-dark);
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+
+.printer-section .printer-info a {
+  color: var(--theme-dark);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.printer-section .work-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.printer-section .work-actions button {
+  flex: 1;
+  min-width: 90px;
+}
+
+#printerSaveButton {
+  width: 100%;
+  padding: 13px;
+  font-size: 14px;
+}
+
+.printer-section hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 22px 0;
+}
+
+@media (max-width: 600px) {
+  .printer-section .card {
+    padding: 14px;
+  }
+
+  .printer-section .work-actions {
+    flex-direction: column;
+  }
+
+  .printer-section .work-actions button {
+    width: 100%;
+  }
+}
+
+
