@@ -75,7 +75,6 @@ button:disabled {
   cursor: not-allowed;
 }
 
-
 /* ==============================
    ヘッダー
 ============================== */
@@ -106,7 +105,6 @@ header {
   font-size: 9px;
   letter-spacing: 2px;
 }
-
 
 /* ==============================
    メインレイアウト
@@ -143,7 +141,6 @@ h3 {
   font-size: 12px;
 }
 
-
 /* ==============================
    カード
 ============================== */
@@ -174,7 +171,6 @@ h3 {
 .section-heading h3 {
   margin: 0;
 }
-
 
 /* ==============================
    統計表示
@@ -208,7 +204,6 @@ h3 {
   margin-top: 5px;
   color: var(--theme-dark);
 }
-
 
 /* ==============================
    入力フォーム
@@ -270,7 +265,6 @@ input[type="checkbox"] {
   display: none !important;
 }
 
-
 /* ==============================
    進捗バー
 ============================== */
@@ -291,7 +285,6 @@ input[type="checkbox"] {
   transition: width 0.3s;
 }
 
-
 /* ==============================
    作品操作
 ============================== */
@@ -307,7 +300,6 @@ input[type="checkbox"] {
   font-size: 12px;
   padding: 8px 12px;
 }
-
 
 /* ==============================
    モーダル
@@ -347,7 +339,6 @@ input[type="checkbox"] {
   flex: 1;
 }
 
-
 /* ==============================
    下部ナビゲーション
 ============================== */
@@ -386,14 +377,6 @@ nav button:hover {
   color: var(--theme-dark);
   opacity: 1;
 }
-
-
-
-/* ==============================
-   Atelier Note
-   機能別デザイン
-============================== */
-
 
 /* ==============================
    進捗入力
@@ -454,7 +437,6 @@ nav button:hover {
   width: auto;
 }
 
-
 /* ==============================
    一括操作
 ============================== */
@@ -505,7 +487,6 @@ nav button:hover {
   font-weight: 400;
 }
 
-
 /* ==============================
    表紙・裏表紙
 ============================== */
@@ -524,7 +505,6 @@ nav button:hover {
 .cover-section .stage-checks {
   margin-top: 12px;
 }
-
 
 /* ==============================
    優先度
@@ -552,7 +532,6 @@ nav button:hover {
   background: #eaf2eb;
   color: #68896e;
 }
-
 
 /* ==============================
    締切管理
@@ -612,7 +591,6 @@ nav button:hover {
   color: #ad7653;
 }
 
-
 /* ==============================
    カレンダー
 ============================== */
@@ -671,7 +649,6 @@ nav button:hover {
   opacity: 0.4;
 }
 
-
 /* ==============================
    テーマカラー選択
 ============================== */
@@ -703,7 +680,6 @@ nav button:hover {
   border-radius: 7px;
   margin-bottom: 7px;
 }
-
 
 /* ==============================
    休み設定・工程一覧
@@ -742,7 +718,6 @@ nav button:hover {
   padding: 6px 10px;
 }
 
-
 /* ==============================
    印刷所情報
 ============================== */
@@ -764,7 +739,6 @@ nav button:hover {
   overflow-wrap: anywhere;
 }
 
-
 /* ==============================
    アーカイブ
 ============================== */
@@ -778,6 +752,142 @@ nav button:hover {
   font-size: 11px;
 }
 
+/* ==============================
+   印刷所管理ページ
+============================== */
+
+.printer-section {
+  margin-top: 20px;
+}
+
+.printer-section h2 {
+  margin-bottom: 8px;
+}
+
+.printer-section .card,
+#printerPage .card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  margin: 15px 0;
+  box-shadow: var(--shadow);
+}
+
+.printer-section .card h3,
+#printerPage .card h3 {
+  color: var(--theme-dark);
+  font-size: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.printer-section label,
+#printerPage label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 14px 0 6px;
+}
+
+.printer-section input,
+.printer-section select,
+.printer-section textarea,
+#printerPage input,
+#printerPage select,
+#printerPage textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 11px;
+  background: #fff;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.printer-section textarea,
+#printerPage textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.printer-section input:focus,
+.printer-section select:focus,
+.printer-section textarea:focus,
+#printerPage input:focus,
+#printerPage select:focus,
+#printerPage textarea:focus {
+  outline: none;
+  border-color: var(--theme);
+  box-shadow: 0 0 0 3px var(--theme-light);
+}
+
+.printer-section .muted,
+#printerPage .muted {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.printer-section button,
+#printerPage button {
+  margin-top: 12px;
+}
+
+.printer-section #printerRecordsList,
+#printerPage #printerRecordsList {
+  display: grid;
+  gap: 12px;
+}
+
+.printer-section .printer-info,
+#printerPage .printer-info {
+  background: var(--theme-light);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 15px;
+}
+
+.printer-section .printer-info h3,
+#printerPage .printer-info h3 {
+  color: var(--theme-dark);
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+
+.printer-section .printer-info a,
+#printerPage .printer-info a {
+  color: var(--theme-dark);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.printer-section .work-actions,
+#printerPage .work-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.printer-section .work-actions button,
+#printerPage .work-actions button {
+  flex: 1;
+  min-width: 90px;
+}
+
+#printerSaveButton {
+  width: 100%;
+  padding: 13px;
+  font-size: 14px;
+}
+
+.printer-section hr,
+#printerPage hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 22px 0;
+}
 
 /* ==============================
    スマホ対応
@@ -865,140 +975,19 @@ nav button:hover {
   .form-buttons {
     flex-direction: column;
   }
-}
 
-
-/* =================================
-   Atelier Note
-   印刷所管理デザイン
-================================= */
-
-.printer-section {
-  margin-top: 20px;
-}
-
-.printer-section h2 {
-  margin-bottom: 8px;
-}
-
-.printer-section .card {
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 18px;
-  margin: 15px 0;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.025);
-}
-
-.printer-section .card h3 {
-  color: var(--theme-dark);
-  font-size: 16px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 14px;
-}
-
-.printer-section label {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  margin: 14px 0 6px;
-}
-
-.printer-section input,
-.printer-section select,
-.printer-section textarea {
-  width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 11px;
-  background: #fff;
-  color: var(--text);
-  font-size: 14px;
-}
-
-.printer-section textarea {
-  min-height: 90px;
-  resize: vertical;
-}
-
-.printer-section input:focus,
-.printer-section select:focus,
-.printer-section textarea:focus {
-  outline: none;
-  border-color: var(--theme);
-  box-shadow: 0 0 0 3px var(--theme-light);
-}
-
-.printer-section .muted {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.7;
-}
-
-.printer-section button {
-  margin-top: 12px;
-}
-
-.printer-section #printerRecordsList {
-  display: grid;
-  gap: 12px;
-}
-
-.printer-section .printer-info {
-  background: var(--theme-light);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 15px;
-}
-
-.printer-section .printer-info h3 {
-  color: var(--theme-dark);
-  font-size: 15px;
-  margin-bottom: 8px;
-}
-
-.printer-section .printer-info a {
-  color: var(--theme-dark);
-  text-decoration: underline;
-  overflow-wrap: anywhere;
-}
-
-.printer-section .work-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.printer-section .work-actions button {
-  flex: 1;
-  min-width: 90px;
-}
-
-#printerSaveButton {
-  width: 100%;
-  padding: 13px;
-  font-size: 14px;
-}
-
-.printer-section hr {
-  border: 0;
-  border-top: 1px solid var(--border);
-  margin: 22px 0;
-}
-
-@media (max-width: 600px) {
-  .printer-section .card {
+  .printer-section .card,
+  #printerPage .card {
     padding: 14px;
   }
 
-  .printer-section .work-actions {
+  .printer-section .work-actions,
+  #printerPage .work-actions {
     flex-direction: column;
   }
 
-  .printer-section .work-actions button {
+  .printer-section .work-actions button,
+  #printerPage .work-actions button {
     width: 100%;
   }
 }
-
-
