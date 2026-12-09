@@ -25,8 +25,11 @@ let cloudLoading = false;
 // 設定画面の開閉
 // ======================================
 
-// HTMLのonclickから呼び出せるようにwindowに登録する
 window.openSettings = function() {
+  // 先に進捗管理カテゴリへ切り替える
+  showCategory("progress");
+
+  // 設定画面を表示する
   show("settings");
 };
 
