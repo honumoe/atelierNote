@@ -960,6 +960,7 @@ function renderWorks() {
     );
   });
 
+  ensureWorksFilterLabel();
   ensureWorksSortControl();
   const sortMode = document.getElementById("worksSort")?.value || "newest";
   const indexed = filtered.map(function (book) {
@@ -2248,11 +2249,16 @@ function render() {
 // ======================================
 
 function setupSettingsNavigation() {
+  // 下部ナビの「設定」は、設定画面を開く／ホームへ戻るの切り替えにする。
+  // HTML側の onclick と二重実行にならないよう、ここでクリックを処理する。
   const settingsButton = document.querySelector(
-    '#mainNav button[onclick*="settings"], .header-settings'
+    '#mainNav button[onclick*="show(\'settings\')"]'
   );
 
-  if (!settingsButton || settingsButton.dataset.settingsNavigationReady === "true") {
+  if (
+    !settingsButton ||
+    settingsButton.dataset.settingsNavigationReady === "true"
+  ) {
     return;
   }
 
@@ -2262,12 +2268,37 @@ function setupSettingsNavigation() {
     event.preventDefault();
     event.stopImmediatePropagation();
 
+    const settingsPage = document.getElementById("settings");
+    const isSettingsOpen =
+      settingsPage && settingsPage.classList.contains("active");
+
     if (currentCategory !== "progress") {
       showCategory("progress");
     }
 
-    show("settings");
+    if (isSettingsOpen) {
+      show("home");
+    } else {
+      show("settings");
+    }
   }, true);
+}
+
+// ======================================
+// 作品一覧の絞り込みラベル
+// ======================================
+
+function ensureWorksFilterLabel() {
+  const filterRow = document.querySelector("#works .filter-row");
+  if (!filterRow || document.getElementById("worksFilterLabel")) return;
+
+  const label = document.createElement("span");
+  label.id = "worksFilterLabel";
+  label.textContent = "絞り込み";
+  label.style.whiteSpace = "nowrap";
+  label.style.fontWeight = "600";
+
+  filterRow.insertBefore(label, filterRow.firstChild);
 }
 
 // ======================================
