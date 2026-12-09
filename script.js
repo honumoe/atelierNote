@@ -9,7 +9,7 @@
 const STORAGE_KEY = "_v2";
 const PRINTER_STORAGE_KEY = "atelierNote_printers";
 
-const defaultStages = ["ネーム", "下書き", "ペン入れ", "トーン"];
+const defaultStages = ["ネーム", "下書き", "ペン入れ", "着色"];
 
 const themes = [
   { name: "チェリー", color: "#d49baa", light: "#f9eff2", dark: "#986979" },
@@ -50,6 +50,31 @@ let calendarDate = new Date();
 calendarDate.setDate(1);
 
 // ======================================
+// 旧工程名「トーン」を「着色」に移行（既存の進捗は保持）
+function migrateToneStage() {
+  function renameList(list) {
+    if (!Array.isArray(list)) return [];
+    return Array.from(new Set(list.map(function (name) {
+      return name === "トーン" ? "着色" : name;
+    })));
+  }
+  stages = renameList(stages);
+  books.forEach(function (book) {
+    book.stages = renameList(book.stages);
+    (book.pages || []).forEach(function (page) {
+      page.done = renameList(page.done);
+    });
+    if (book.cover) book.cover.done = renameList(book.cover.done);
+  });
+}
+
+function coverStagesFor(book) {
+  const source = Array.isArray(book.stages) && book.stages.length ? book.stages : stages;
+  return source.filter(function (stage) {
+    return stage !== "ネーム" && stage !== "プロット";
+  });
+}
+
 // データ読み込み
 // ======================================
 
@@ -102,6 +127,8 @@ function loadData() {
       b.printerRecordId = b.printerRecordId || "";
       b.printDeadline = b.printDeadline || "";
     });
+
+    migrateToneStage();
 
   } catch (error) {
     alert("保存データの読み込みに失敗しました。");
@@ -279,26 +306,6 @@ function show(id) {
     top: 0,
     behavior: "smooth"
   });
-}
-
-// ======================================
-// 設定画面を開く・閉じる
-// ======================================
-let previousPage = "home";
-
-function openSettings() {
-  const activePage = document.querySelector(".page.active");
-
-  if (activePage && activePage.id !== "settings") {
-    previousPage = activePage.id;
-  }
-
-  currentCategory = "progress";
-  show("settings");
-}
-
-function closeSettings() {
-  show(previousPage);
 }
 
 // ======================================
@@ -687,8 +694,11 @@ function completion(book) {
     done += (page.done || []).filter(function (stage) { return bookStages.includes(stage); }).length;
   });
   if (book.cover && book.cover.enabled) {
-    total += stageCount;
-    done += (book.cover.done || []).filter(function (stage) { return bookStages.includes(stage); }).length;
+    const coverStages = coverStagesFor(book);
+    total += coverStages.length;
+    done += (book.cover.done || []).filter(function (stage) {
+      return coverStages.includes(stage);
+    }).length;
   }
   return total ? Math.round(done / total * 100) : 0;
 }
@@ -708,25 +718,124 @@ function openDetail(id) {
     container.innerHTML = '<p class="muted">グッズは制作数量で管理するため、ページごとの進捗入力はありません。</p>';
   } else {
     const bookStages = Array.isArray(book.stages) && book.stages.length ? book.stages : stages;
-    function makeChecks(doneList, pageIndex, isCover) {
-      return bookStages.map(function (stage) {
+    const coverStages = coverStagesFor(book);
+
+    function makeChecks(doneList, pageIndex, isCover, stageList) {
+      return stageList.map(function (stage) {
         const checked = (doneList || []).includes(stage);
         const stageArgument = JSON.stringify(stage).replace(/"/g, "&quot;");
         return `<label class="check-label"><input type="checkbox" ${checked ? "checked" : ""} onchange="toggleProgress('${esc(book.id)}', ${pageIndex}, ${stageArgument}, ${isCover})"> ${esc(stage)}</label>`;
       }).join("");
     }
-    let html = "";
+
+    let html = `
+      <div class="card" id="bulkProgressTools">
+        <h3>一括進捗入力</h3>
+        <p class="muted">本文ページの範囲を指定して、工程をまとめて完了・解除できます。</p>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <label>開始 <input id="bulkPageFrom" type="number" min="1" max="${book.pages.length}" value="1" style="width:76px"></label>
+          <label>終了 <input id="bulkPageTo" type="number" min="1" max="${book.pages.length}" value="${book.pages.length}" style="width:76px"></label>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+          <select id="bulkStageSelect" style="flex:1;min-width:130px">
+            <option value="__all__">すべての工程</option>
+            ${bookStages.map(function (stage) {
+              return `<option value="${esc(stage)}">${esc(stage)}</option>`;
+            }).join("")}
+          </select>
+          <button type="button" onclick="applyBulkProgress('${esc(book.id)}', true)">完了にする</button>
+          <button type="button" class="gray" onclick="applyBulkProgress('${esc(book.id)}', false)">解除する</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="gray" onclick="applyStageToAllPages('${esc(book.id)}', true)">選択中の工程を全ページ完了</button>
+          <button type="button" class="gray" onclick="applyStageToAllPages('${esc(book.id)}', false)">選択中の工程を全ページ解除</button>
+        </div>
+      </div>
+    `;
+
     if (book.cover && book.cover.enabled) {
-      html += `<div class="card"><h3>表紙・裏表紙</h3>${makeChecks(book.cover.done, -1, true)}</div>`;
+      html += `<div class="card"><h3>表紙・裏表紙</h3><p class="muted">ネーム・プロットを除く工程を管理します。</p>${makeChecks(book.cover.done, -1, true, coverStages)}</div>`;
     }
     (book.pages || []).forEach(function (page, index) {
-      html += `<div class="card"><h3>本文 ${index + 1}ページ</h3>${makeChecks(page.done, index, false)}</div>`;
+      html += `<div class="card"><h3>本文 ${index + 1}ページ</h3>${makeChecks(page.done, index, false, bookStages)}</div>`;
     });
     container.innerHTML = html || '<p class="muted">進捗を入力できるページがありません。</p>';
   }
+
   document.getElementById("detailModal").style.display = "block";
+  makeDetailHeaderSticky();
 }
 
+function applyBulkProgress(id, markDone) {
+  const book = books.find(function (item) { return item.id === id; });
+  if (!book || book.genre === "グッズ") return;
+
+  const fromInput = document.getElementById("bulkPageFrom");
+  const toInput = document.getElementById("bulkPageTo");
+  const stageSelect = document.getElementById("bulkStageSelect");
+  if (!fromInput || !toInput || !stageSelect) return;
+
+  const from = Number(fromInput.value);
+  const to = Number(toInput.value);
+  const pageCount = (book.pages || []).length;
+  if (!Number.isInteger(from) || !Number.isInteger(to) ||
+      from < 1 || to < from || to > pageCount) {
+    alert("ページ範囲を正しく入力してください。");
+    return;
+  }
+
+  const selectedStage = stageSelect.value;
+  const targets = selectedStage === "__all__"
+    ? (Array.isArray(book.stages) && book.stages.length ? book.stages : stages)
+    : [selectedStage];
+
+  for (let i = from - 1; i < to; i++) {
+    if (!Array.isArray(book.pages[i].done)) book.pages[i].done = [];
+    targets.forEach(function (stage) {
+      const has = book.pages[i].done.includes(stage);
+      if (markDone && !has) book.pages[i].done.push(stage);
+      if (!markDone && has) {
+        book.pages[i].done = book.pages[i].done.filter(function (item) { return item !== stage; });
+      }
+    });
+  }
+  persist();
+  openDetail(id);
+}
+
+function applyStageToAllPages(id, markDone) {
+  const book = books.find(function (item) { return item.id === id; });
+  const select = document.getElementById("bulkStageSelect");
+  if (!book || !select) return;
+  if (select.value === "__all__") {
+    alert("工程ごとの一括操作では、工程を1つ選択してください。");
+    return;
+  }
+  const stage = select.value;
+  (book.pages || []).forEach(function (page) {
+    if (!Array.isArray(page.done)) page.done = [];
+    const has = page.done.includes(stage);
+    if (markDone && !has) page.done.push(stage);
+    if (!markDone && has) page.done = page.done.filter(function (item) { return item !== stage; });
+  });
+  persist();
+  openDetail(id);
+}
+
+function makeDetailHeaderSticky() {
+  const modal = document.getElementById("detailModal");
+  const box = modal && modal.querySelector(".modal-box");
+  const heading = box && box.querySelector(".section-heading");
+  if (!box || !heading) return;
+  box.style.maxHeight = "90vh";
+  box.style.overflowY = "auto";
+  heading.style.position = "sticky";
+  heading.style.top = "0";
+  heading.style.zIndex = "20";
+  heading.style.background = "var(--theme-light, #edf2f8)";
+  heading.style.padding = "10px 0";
+  heading.style.marginTop = "0";
+}
 function toggleProgress(id, pageIndex, stage, isCover) {
   const book = books.find(function (item) { return item.id === id; });
   if (!book) return;
@@ -783,6 +892,33 @@ function restoreBook(id) {
 }
 
 // ======================================
+// 作品一覧の並び替えUI
+function ensureWorksSortControl() {
+  const list = document.getElementById("worksList");
+  if (!list || document.getElementById("worksSort")) return;
+  const select = document.createElement("select");
+  select.id = "worksSort";
+  select.setAttribute("aria-label", "作品一覧の並び順");
+  select.style.margin = "8px 0";
+  select.innerHTML = `
+    <option value="newest">登録が新しい順</option>
+    <option value="oldest">登録が古い順</option>
+    <option value="priority">優先度順</option>
+  `;
+  select.addEventListener("change", renderWorks);
+  list.parentNode.insertBefore(select, list);
+}
+
+function registrationTime(book, index) {
+  const idText = String(book.id || "");
+  if (/^\d{12,}$/.test(idText)) return Number(idText);
+  if (book.createdAt) {
+    const time = new Date(book.createdAt).getTime();
+    if (Number.isFinite(time)) return time;
+  }
+  return index;
+}
+
 // 作品一覧
 // ======================================
 
@@ -809,9 +945,30 @@ function renderWorks() {
     );
   });
 
+  ensureWorksSortControl();
+  const sortMode = document.getElementById("worksSort")?.value || "newest";
+  const indexed = filtered.map(function (book) {
+    return { book: book, originalIndex: books.indexOf(book) };
+  });
+
+  if (sortMode === "priority") {
+    const rank = { "高": 0, "中": 1, "低": 2 };
+    indexed.sort(function (a, b) {
+      const diff = (rank[a.book.priority || "中"] ?? 1) -
+        (rank[b.book.priority || "中"] ?? 1);
+      return diff || a.originalIndex - b.originalIndex;
+    });
+  } else {
+    indexed.sort(function (a, b) {
+      const ta = registrationTime(a.book, a.originalIndex);
+      const tb = registrationTime(b.book, b.originalIndex);
+      return sortMode === "oldest" ? ta - tb : tb - ta;
+    });
+  }
+
   document.getElementById("worksList").innerHTML =
-    filtered.length
-      ? filtered.map(card).join("")
+    indexed.length
+      ? indexed.map(function (item) { return card(item.book); }).join("")
       : '<p class="muted">作品がありません。</p>';
 }
 
@@ -872,12 +1029,11 @@ function calculate(b) {
     });
 
     if (b.cover && b.cover.enabled) {
-      const done = b.cover.done.filter(function (s) {
-        return b.stages.includes(s);
+      const coverStages = coverStagesFor(b);
+      const done = (b.cover.done || []).filter(function (s) {
+        return coverStages.includes(s);
       }).length;
-
-      remaining +=
-        1 - done / Math.max(1, b.stages.length);
+      if (coverStages.length) remaining += 1 - done / coverStages.length;
     }
   }
 
@@ -1295,13 +1451,15 @@ function renderSettings() {
   document.getElementById("stageList").innerHTML =
     stages.map(function (stage, index) {
       return `
-        <div class="section-heading">
+        <div class="section-heading" style="gap:6px;">
           <span>${esc(stage)}</span>
-
-          <button type="button" class="red"
-            onclick="removeStage(${index})">
-            削除
-          </button>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="gray" ${index === 0 ? "disabled" : ""}
+              onclick="moveStage(${index}, -1)">↑</button>
+            <button type="button" class="gray" ${index === stages.length - 1 ? "disabled" : ""}
+              onclick="moveStage(${index}, 1)">↓</button>
+            <button type="button" class="red" onclick="removeStage(${index})">削除</button>
+          </div>
         </div>
       `;
     }).join("");
@@ -1378,6 +1536,21 @@ function addStage() {
   });
 
   input.value = "";
+  persist();
+}
+
+function moveStage(index, direction) {
+  const nextIndex = index + direction;
+  if (nextIndex < 0 || nextIndex >= stages.length) return;
+  const moved = stages.splice(index, 1)[0];
+  stages.splice(nextIndex, 0, moved);
+  books.forEach(function (book) {
+    if (!Array.isArray(book.stages)) book.stages = [...stages];
+    const included = new Set(book.stages);
+    const ordered = stages.filter(function (stage) { return included.has(stage); });
+    const custom = book.stages.filter(function (stage) { return !stages.includes(stage); });
+    book.stages = ordered.concat(custom);
+  });
   persist();
 }
 
@@ -1507,6 +1680,8 @@ function importData() {
           ? b.cover.done
           : [];
       });
+
+      migrateToneStage();
 
       savePrinterRecords();
       applyTheme(settings.theme);
