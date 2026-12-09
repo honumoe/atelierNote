@@ -57,7 +57,7 @@ function createAuthPanel() {
       id="logoutButton">ログアウト</button>
   `;
 
-  // 設定の見出し（閉じるボタン）の直下に配置する
+  // 設定の見出しの直下に配置する
   const heading = settingsPage.querySelector(".section-heading");
   if (heading) {
     heading.insertAdjacentElement("afterend", panel);
@@ -351,12 +351,44 @@ window.savePrinterRecords = function() {
 // ここではイベントリスナーを追加しない。
 
 
+
+// ======================================
+// 設定画面の開閉
+// ======================================
+function setupSettingsToggle() {
+  // 設定画面内の「閉じる」ボタンを削除する
+  const closeButton = document.querySelector(
+    '#settings .section-heading button[onclick*="closeSettings"]'
+  );
+  if (closeButton) closeButton.remove();
+
+  // ヘッダーの設定ボタンで、設定画面を開く／閉じる
+  const settingsButton = document.querySelector(".header-settings");
+  if (!settingsButton) return;
+
+  settingsButton.addEventListener("click", function(event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const settingsPage = document.getElementById("settings");
+    const isSettingsOpen = settingsPage &&
+      settingsPage.classList.contains("active");
+
+    if (isSettingsOpen) {
+      closeSettings();
+    } else {
+      openSettings();
+    }
+  }, true);
+}
+
 // ======================================
 // 起動
 // ======================================
 
 async function initializeCloud() {
   createAuthPanel();
+  setupSettingsToggle();
 
   // テーマカラーをバックアップの直前に移動
   const settingsPage = document.getElementById("settings");
