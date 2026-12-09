@@ -2,18 +2,13 @@
 
 // ======================================
 // Atelier Note
-// 初期データ・設定
+// 基本データ
 // ======================================
 
 const STORAGE_KEY = "_v2";
 const PRINTER_STORAGE_KEY = "atelierNote_printers";
 
-const defaultStages = [
-  "ネーム",
-  "下書き",
-  "ペン入れ",
-  "トーン"
-];
+const defaultStages = ["ネーム", "下書き", "ペン入れ", "トーン"];
 
 const themes = [
   { name: "チェリー", color: "#d49baa", light: "#f9eff2", dark: "#986979" },
@@ -46,10 +41,12 @@ let settings = {
 
 let currentId = null;
 let archiveTargetId = null;
+let archiveNewBook = false;
+let currentCategory = "";
+let printerFormInline = false;
 
 let calendarDate = new Date();
 calendarDate.setDate(1);
-
 
 // ======================================
 // データ読み込み
@@ -58,7 +55,6 @@ calendarDate.setDate(1);
 function loadData() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-
     if (!raw) return;
 
     const data = JSON.parse(raw);
@@ -66,7 +62,6 @@ function loadData() {
     if (!Array.isArray(data.books)) return;
 
     books = data.books;
-
     stages = Array.isArray(data.stages)
       ? data.stages
       : [...defaultStages];
@@ -84,37 +79,33 @@ function loadData() {
       settings.offDates = [];
     }
 
-    books.forEach(function(b) {
+    books.forEach(function (b) {
       b.pages = Array.isArray(b.pages) ? b.pages : [];
-
-      b.stages = Array.isArray(b.stages)
-        ? b.stages
-        : [...stages];
-
+      b.stages = Array.isArray(b.stages) ? b.stages : [...stages];
       b.archived = !!b.archived;
       b.priority = b.priority || "中";
 
-      b.pages.forEach(function(p) {
+      b.pages.forEach(function (p) {
         p.done = Array.isArray(p.done) ? p.done : [];
       });
 
       if (!b.cover) {
-        b.cover = {
-          enabled: false,
-          done: []
-        };
+        b.cover = { enabled: false, done: [] };
       }
 
-      if (!Array.isArray(b.cover.done)) {
-        b.cover.done = [];
-      }
+      b.cover.done = Array.isArray(b.cover.done)
+        ? b.cover.done
+        : [];
+
+      // 古いデータとの互換性
+      b.printerRecordId = b.printerRecordId || "";
+      b.printDeadline = b.printDeadline || "";
     });
 
   } catch (error) {
     alert("保存データの読み込みに失敗しました。");
   }
 }
-
 
 // ======================================
 // データ保存
@@ -130,7 +121,6 @@ function persist() {
         settings: settings
       })
     );
-
   } catch (error) {
     alert("データを保存できませんでした。");
   }
@@ -138,21 +128,149 @@ function persist() {
   render();
 }
 
+// ======================================
+// 印刷所データ読み込み
+// ======================================
+
+function loadPrinterRecords() {
+  try {
+    const raw = localStorage.getItem(PRINTER_STORAGE_KEY);
+    const data = raw ? JSON.parse(raw) : [];
+
+    printerRecords = Array.isArray(data) ? data : [];
+
+    // 以前の作品登録欄に保存されていた
+    // 印刷所情報も可能な限り引き継ぐ
+    let migrated = false;
+
+    books.forEach(function (book) {
+      if (!book.printerName || book.printerRecordId) return;
+
+      let record = printerRecords.find(function (item) {
+        return item.shop === book.printerName &&
+          item.website === (book.printerUrl || "");
+      });
+
+      if (!record) {
+        record = {
+          id: "printer_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          shop: book.printerName,
+          website: book.printerUrl || "",
+          memo: book.printerMemo || "",
+          plan: "",
+          size: "",
+          coverPaper: "",
+          coverFinish: "",
+          bodyPaper: "",
+          flyleaf: "",
+          flyleafPosition: "",
+          frontispiece: "",
+          printPages: "",
+          foil: "",
+          foilPosition: "",
+          otherFinish: "",
+          printPrice: "",
+          optionPrice: "",
+          shippingPrice: "",
+          totalPrice: ""
+        };
+
+        printerRecords.push(record);
+      }
+
+      book.printerRecordId = record.id;
+      migrated = true;
+    });
+
+    if (migrated) {
+      savePrinterRecords();
+      persist();
+    }
+
+  } catch (error) {
+    printerRecords = [];
+  }
+}
 
 // ======================================
 // 画面切り替え
 // ======================================
+function showCategory(category) {
+  currentCategory = category;
+
+  const nav = document.getElementById("mainNav");
+
+  document.querySelectorAll("[data-nav-category]").forEach(function (item) {
+    item.style.display =
+      item.dataset.navCategory === category ? "" : "none";
+  });
+
+  nav.style.display = "flex";
+
+  if (category === "progress") {
+    show("home");
+  } else if (category === "history") {
+    show("archive");
+  }
+}
+
+function backToCategories() {
+  currentCategory = "";
+
+  document.querySelectorAll(".page").forEach(function (page) {
+    page.classList.remove("active");
+  });
+
+  document.getElementById("categoryPage").classList.add("active");
+  document.getElementById("mainNav").style.display = "none";
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 
 function show(id) {
-  document.querySelectorAll(".page").forEach(function(page) {
+  const historyPages = ["archive"];
+  const progressPages = [
+    "home",
+    "works",
+    "schedule",
+    "settings",
+    "calendarPage"
+  ];
+
+  if (
+    historyPages.includes(id) &&
+    currentCategory !== "history"
+  ) {
+    return;
+  }
+
+  if (
+    progressPages.includes(id) &&
+    currentCategory !== "progress"
+  ) {
+    return;
+  }
+
+  if (
+    id === "printerPage" &&
+    currentCategory !== "history" &&
+    currentCategory !== "progress"
+  ) {
+    return;
+  }
+
+  document.querySelectorAll(".page").forEach(function (page) {
     page.classList.remove("active");
   });
 
   const target = document.getElementById(id);
 
-  if (target) {
-    target.classList.add("active");
+  if (!target) {
+    console.error("画面が見つかりません:", id);
+    return;
   }
+
+  target.classList.add("active");
 
   render();
 
@@ -162,13 +280,31 @@ function show(id) {
   });
 }
 
+// 設定画面を開く
+let previousPage = "home";
+
+function openSettings() {
+  const activePage = document.querySelector(".page.active");
+
+  if (activePage && activePage.id !== "settings") {
+    previousPage = activePage.id;
+  }
+
+  currentCategory = "progress";
+  show("settings");
+}
+
+// 設定画面を閉じる
+function closeSettings() {
+  show(previousPage);
+}
 
 // ======================================
 // 文字の安全な表示
 // ======================================
 
 function esc(value) {
-  return String(value ?? "").replace(/[&<>"']/g, function(c) {
+  return String(value ?? "").replace(/[&<>"']/g, function (c) {
     return {
       "&": "&amp;",
       "<": "&lt;",
@@ -179,16 +315,15 @@ function esc(value) {
   });
 }
 
-
 // ======================================
 // 作品登録
 // ======================================
 
 function newBook() {
   currentId = null;
+  archiveNewBook = false;
 
   document.getElementById("form").reset();
-
   document.getElementById("bookId").value = "";
   document.getElementById("modalTitle").textContent = "作品登録";
 
@@ -198,36 +333,87 @@ function newBook() {
   document.getElementById("hasCover").checked = true;
 
   togglePages();
+  renderBookPrinterSelect("");
 
   document.getElementById("modal").style.display = "block";
 }
 
+// ======================================
+// 完成作品の新規登録
+// ======================================
+
+function newArchivedBook() {
+  newBook();
+
+  archiveNewBook = true;
+
+  document.getElementById("modalTitle").textContent =
+    "完成作品を登録";
+}
+
+function restorePrinterFormHome() {
+  const area = document.getElementById("printerFormArea");
+  const home = document.getElementById("printerFormHome");
+  const button = document.getElementById("printerFormToggle");
+  if (area && home && area.parentElement !== home) home.appendChild(area);
+  if (button) button.style.display = "";
+  printerFormInline = false;
+}
 
 function closeModal() {
   document.getElementById("modal").style.display = "none";
+  restorePrinterFormHome();
+  archiveNewBook = false;
 }
 
+// ======================================
+// ジャンルによる入力欄切り替え
+// ======================================
 
 function togglePages() {
   const genre = document.getElementById("genre").value;
-
   const isGoods = genre === "グッズ";
-  const showPages = !isGoods;
 
-  document.getElementById("pageField").classList.toggle(
-    "hidden",
-    !showPages
-  );
+  document.getElementById("pageField")
+    .classList.toggle("hidden", isGoods);
 
-  document.getElementById("coverField").classList.toggle(
-    "hidden",
-    !showPages
-  );
+  document.getElementById("coverField")
+    .classList.toggle("hidden", isGoods);
 
-  document.getElementById("quantityField").classList.toggle(
-    "hidden",
-    !isGoods
-  );
+  document.getElementById("quantityField")
+    .classList.toggle("hidden", !isGoods);
+}
+
+// ======================================
+// 印刷所選択欄
+// ======================================
+
+function renderBookPrinterSelect(selectedId) {
+  const container = document.getElementById("bookPrinterArea");
+  if (!container) return;
+
+  let selectArea = document.getElementById("bookPrinterSelectArea");
+  if (!selectArea) {
+    selectArea = document.createElement("div");
+    selectArea.id = "bookPrinterSelectArea";
+    container.insertBefore(selectArea, container.firstChild);
+  }
+
+  selectArea.innerHTML = `
+    <div class="card">
+      <h3>印刷所・製本情報</h3>
+      <label>登録済みの印刷所</label>
+      <select id="bookPrinterSelect">
+        <option value="">未設定</option>
+        ${printerRecords.map(function (record) {
+          return `<option value="${esc(record.id)}" ${record.id === selectedId ? "selected" : ""}>${esc(record.shop)}</option>`;
+        }).join("")}
+      </select>
+      <button type="button" class="gray" onclick="openPrinterRegistration()">
+        ＋ 印刷所・製本情報を登録する
+      </button>
+    </div>
+  `;
 }
 
 
@@ -235,119 +421,131 @@ function togglePages() {
 // 作品保存
 // ======================================
 
-document.getElementById("form").addEventListener(
-  "submit",
-  function(e) {
-    e.preventDefault();
+document.getElementById("form").addEventListener("submit", function (e) {
+  e.preventDefault();
 
-    const id = document.getElementById("bookId").value;
-    const genre = document.getElementById("genre").value;
+  const id = document.getElementById("bookId").value;
+  const genre = document.getElementById("genre").value;
 
-    const pageCount = Number(
-      document.getElementById("pageCount").value
-    );
+  const pageCount = Number(
+    document.getElementById("pageCount").value
+  );
 
-    const quantity = Number(
-      document.getElementById("quantity").value
-    );
+  const quantity = Number(
+    document.getElementById("quantity").value
+  );
 
-    if (
-      genre !== "グッズ" &&
-      (!Number.isInteger(pageCount) || pageCount < 1)
-    ) {
-      alert("ページ数を正しく入力してください。");
-      return;
-    }
-
-    if (
-      genre === "グッズ" &&
-      (!Number.isInteger(quantity) || quantity < 1)
-    ) {
-      alert("制作数量を正しく入力してください。");
-      return;
-    }
-
-    const existing = books.find(function(b) {
-      return b.id === id;
-    });
-
-    const book = {
-      id: id || String(Date.now()),
-
-      name: document.getElementById("bookName").value.trim(),
-
-      genre: genre,
-
-      pageCount: genre === "グッズ" ? 0 : pageCount,
-
-      quantity: genre === "グッズ" ? quantity : 0,
-
-      priority: document.getElementById("priority").value,
-
-      event: document.getElementById("eventName").value.trim(),
-
-      deadline: document.getElementById("deadline").value,
-
-      printerName: document.getElementById("printerName").value.trim(),
-
-      printDeadline: document.getElementById("printDeadline").value,
-
-      printerUrl: document.getElementById("printerUrl").value.trim(),
-
-      printerMemo: document.getElementById("printerMemo").value.trim(),
-
-      memo: document.getElementById("memo").value.trim(),
-
-      stages: existing
-        ? [...existing.stages]
-        : [...stages],
-
-      pages: existing
-        ? existing.pages.slice(0, genre === "グッズ" ? 0 : pageCount)
-        : [],
-
-      cover: {
-        enabled: genre !== "グッズ" &&
-          document.getElementById("hasCover").checked,
-
-        done: existing && existing.cover
-          ? [...existing.cover.done]
-          : []
-      },
-
-      archived: existing ? !!existing.archived : false
-    };
-
-    if (genre !== "グッズ") {
-      while (book.pages.length < pageCount) {
-        book.pages.push({ done: [] });
-      }
-    }
-
-    if (existing) {
-      books = books.map(function(b) {
-        return b.id === id ? book : b;
-      });
-    } else {
-      books.push(book);
-    }
-
-    closeModal();
-    persist();
+  if (
+    genre !== "グッズ" &&
+    (!Number.isInteger(pageCount) || pageCount < 1)
+  ) {
+    alert("ページ数を正しく入力してください。");
+    return;
   }
-);
 
+  if (
+    genre === "グッズ" &&
+    (!Number.isInteger(quantity) || quantity < 1)
+  ) {
+    alert("制作数量を正しく入力してください。");
+    return;
+  }
+
+  const existing = books.find(function (b) {
+    return b.id === id;
+  });
+
+  const printerSelect = document.getElementById("bookPrinterSelect");
+
+  const selectedPrinterId = printerSelect
+    ? printerSelect.value
+    : "";
+
+  const book = {
+    id: id || String(Date.now()),
+
+    name: document.getElementById("bookName").value.trim(),
+    genre: genre,
+
+    pageCount: genre === "グッズ" ? 0 : pageCount,
+    quantity: genre === "グッズ" ? quantity : 0,
+
+    priority: document.getElementById("priority").value,
+    event: document.getElementById("eventName").value.trim(),
+    deadline: document.getElementById("deadline").value,
+
+    printDeadline: document.getElementById("printDeadline").value,
+
+    printerRecordId: selectedPrinterId,
+
+    memo: document.getElementById("memo").value.trim(),
+
+    stages: existing
+      ? [...existing.stages]
+      : [...stages],
+
+    pages: existing
+      ? existing.pages.slice(0, genre === "グッズ" ? 0 : pageCount)
+      : [],
+
+    cover: {
+      enabled:
+        genre !== "グッズ" &&
+        document.getElementById("hasCover").checked,
+
+      done: existing && existing.cover
+        ? [...existing.cover.done]
+        : []
+    },
+
+    archived: existing
+      ? !!existing.archived
+      : archiveNewBook
+  };
+
+  if (genre !== "グッズ") {
+    while (book.pages.length < pageCount) {
+      book.pages.push({ done: [] });
+    }
+  }
+
+  if (existing) {
+    books = books.map(function (b) {
+      return b.id === id ? book : b;
+    });
+  } else {
+    books.push(book);
+  }
+
+archiveNewBook = false;
+
+closeModal();
+
+persist();
+
+currentCategory = book.archived ? "history" : "progress";
+
+if (book.archived) {
+  show("archive");
+} else {
+  show("home");
+  renderWorks();
+  }
+});
 
 // ======================================
 // 作品編集
 // ======================================
 
 function editBook(id) {
-  const b = books.find(function(x) {
+  const b = books.find(function (x) {
     return x.id === id;
   });
 
   if (!b) return;
+
+  currentId = id;
+  archiveNewBook = false;
 
   document.getElementById("bookId").value = b.id;
   document.getElementById("bookName").value = b.name;
@@ -357,10 +555,7 @@ function editBook(id) {
   document.getElementById("priority").value = b.priority || "中";
   document.getElementById("eventName").value = b.event || "";
   document.getElementById("deadline").value = b.deadline || "";
-  document.getElementById("printerName").value = b.printerName || "";
   document.getElementById("printDeadline").value = b.printDeadline || "";
-  document.getElementById("printerUrl").value = b.printerUrl || "";
-  document.getElementById("printerMemo").value = b.printerMemo || "";
   document.getElementById("memo").value = b.memo || "";
 
   document.getElementById("hasCover").checked =
@@ -369,17 +564,17 @@ function editBook(id) {
   document.getElementById("modalTitle").textContent = "作品編集";
 
   togglePages();
+  renderBookPrinterSelect(b.printerRecordId || "");
 
   document.getElementById("modal").style.display = "block";
 }
-
 
 // ======================================
 // 作品削除
 // ======================================
 
 function deleteBook(id) {
-  const b = books.find(function(x) {
+  const b = books.find(function (x) {
     return x.id === id;
   });
 
@@ -389,63 +584,13 @@ function deleteBook(id) {
     return;
   }
 
-  books = books.filter(function(x) {
+  books = books.filter(function (x) {
     return x.id !== id;
   });
 
   persist();
 }
 
-
-// ======================================
-// 優先度表示
-// ======================================
-
-function priorityLabel(value) {
-  const classes = {
-    "高": "priority-high",
-    "中": "priority-medium",
-    "低": "priority-low"
-  };
-
-  return `
-    <span class="priority ${classes[value] || "priority-medium"}">
-      優先度：${esc(value || "中")}
-    </span>
-  `;
-}
-
-
-// ======================================
-// 進捗率
-// ======================================
-
-function completion(b) {
-  if (b.genre === "グッズ") {
-    return 0;
-  }
-
-  let total = 0;
-  let done = 0;
-
-  b.pages.forEach(function(p) {
-    total += b.stages.length;
-
-    done += (p.done || []).filter(function(s) {
-      return b.stages.includes(s);
-    }).length;
-  });
-
-  if (b.cover && b.cover.enabled) {
-    total += b.stages.length;
-
-    done += b.cover.done.filter(function(s) {
-      return b.stages.includes(s);
-    }).length;
-  }
-
-  return total ? Math.round(done / total * 100) : 0;
-}
 
 
 // ======================================
@@ -455,13 +600,16 @@ function completion(b) {
 function card(b) {
   const percent = completion(b);
 
-  const pageText = b.genre === "グッズ"
-    ? "数量 " + b.quantity
-    : "本文 " + b.pageCount + "ページ";
+  const pageText =
+    b.genre === "グッズ"
+      ? "数量 " + b.quantity
+      : "本文 " + b.pageCount + "ページ";
 
-  const printer = b.printerName
-    ? `<p class="muted">印刷所：${esc(b.printerName)}</p>`
-    : "";
+  const printer = b.printerRecordId
+    ? printerRecords.find(function (p) {
+        return p.id === b.printerRecordId;
+      })
+    : null;
 
   return `
     <div class="work-card">
@@ -475,410 +623,165 @@ function card(b) {
       </p>
 
       <div class="progress-track">
-        <div class="progress-fill" style="width:${percent}%"></div>
+        <div class="progress-fill"
+          style="width:${percent}%">
+        </div>
       </div>
 
       <p class="muted">
         進捗 ${percent}%
-        ${b.deadline ? " ・ 締切 " + esc(b.deadline) : ""}
+        ${b.deadline
+          ? " ・ イベント日 " + esc(b.deadline)
+          : ""}
+        ${b.printDeadline
+          ? " ・ 入稿締切 " + esc(b.printDeadline)
+          : ""}
       </p>
 
-      ${printer}
+      ${printer
+        ? `<p class="muted">印刷所：${esc(printer.shop)}</p>`
+        : ""}
 
-      ${b.memo ? `<p class="muted">${esc(b.memo)}</p>` : ""}
+      ${b.memo
+        ? `<p class="muted">${esc(b.memo)}</p>`
+        : ""}
 
       <div class="work-actions">
-        <button onclick="openDetail('${b.id}')">進捗入力</button>
-        <button class="gray" onclick="editBook('${b.id}')">編集</button>
-        <button class="gray" onclick="requestArchive('${b.id}')">完成・保管</button>
-        <button class="red" onclick="deleteBook('${b.id}')">削除</button>
+        <button onclick="openDetail('${b.id}')">
+          進捗入力
+        </button>
+
+        <button class="gray"
+          onclick="editBook('${b.id}')">
+          編集
+        </button>
+
+        <button class="gray"
+          onclick="requestArchive('${b.id}')">
+          完成・保管
+        </button>
+
+        <button class="red"
+          onclick="deleteBook('${b.id}')">
+          削除
+        </button>
       </div>
     </div>
   `;
 }
 
-
 // ======================================
-// 個別工程チェック
+// 進捗表示・入力
 // ======================================
 
-function toggleStage(pageIndex, stageIndex, checked) {
-  const b = books.find(function(x) {
-    return x.id === currentId;
+function completion(book) {
+  if (!book || book.genre === "グッズ") return 0;
+  const bookStages = Array.isArray(book.stages) && book.stages.length ? book.stages : stages;
+  const stageCount = Math.max(1, bookStages.length);
+  let total = 0;
+  let done = 0;
+  (book.pages || []).forEach(function (page) {
+    total += stageCount;
+    done += (page.done || []).filter(function (stage) { return bookStages.includes(stage); }).length;
   });
-
-  if (!b || !b.pages[pageIndex]) return;
-
-  const stage = b.stages[stageIndex];
-
-  if (checked) {
-    if (!b.pages[pageIndex].done.includes(stage)) {
-      b.pages[pageIndex].done.push(stage);
-    }
-  } else {
-    b.pages[pageIndex].done =
-      b.pages[pageIndex].done.filter(function(s) {
-        return s !== stage;
-      });
+  if (book.cover && book.cover.enabled) {
+    total += stageCount;
+    done += (book.cover.done || []).filter(function (stage) { return bookStages.includes(stage); }).length;
   }
-
-  persist();
-  openDetail(currentId);
+  return total ? Math.round(done / total * 100) : 0;
 }
 
-
-// ======================================
-// 表紙・裏表紙の工程チェック
-// ======================================
-
-function toggleCoverStage(stageIndex, checked) {
-  const b = books.find(function(x) {
-    return x.id === currentId;
-  });
-
-  if (!b || !b.cover) return;
-
-  const stage = b.stages[stageIndex];
-
-  if (checked) {
-    if (!b.cover.done.includes(stage)) {
-      b.cover.done.push(stage);
-    }
-  } else {
-    b.cover.done = b.cover.done.filter(function(s) {
-      return s !== stage;
-    });
-  }
-
-  persist();
-  openDetail(currentId);
+function priorityLabel(priority) {
+  return `<span class="priority-label">${esc(priority || "中")}</span>`;
 }
-
-
-// ======================================
-// 進捗詳細画面
-// ======================================
-
-function closeDetail() {
-  document.getElementById("detailModal").style.display = "none";
-}
-
 
 function openDetail(id) {
+  const book = books.find(function (item) { return item.id === id; });
+  if (!book) return;
   currentId = id;
+  document.getElementById("detailTitle").textContent = book.name + " の進捗入力";
+  const container = document.getElementById("detailContent");
 
-  const b = books.find(function(x) {
-    return x.id === id;
-  });
-
-  if (!b) return;
-
-  const title = document.getElementById("detailTitle");
-  const content = document.getElementById("detailContent");
-
-  title.textContent = b.name + "：進捗入力";
-
-  if (b.genre === "グッズ") {
-    content.innerHTML = `
-      <div class="card">
-        <h3>グッズの進捗</h3>
-        <p>現在の制作数量：${b.quantity}</p>
-        <p class="muted">
-          グッズの工程管理は今後の拡張に備えて保留しています。
-        </p>
-      </div>
-    `;
-
-    document.getElementById("detailModal").style.display = "block";
-    return;
-  }
-
-  let html = `
-    <p class="muted">
-      チェックを入れると、その工程が完了したことになります。
-    </p>
-
-    <div class="bulk-panel">
-      <h3>工程ごとの一括操作</h3>
-      <p class="muted">
-        選択した工程を全ページまとめて完了・未完了にできます。
-      </p>
-  `;
-
-  b.stages.forEach(function(stage, index) {
-    html += `
-      <div class="bulk-row">
-        <strong>${esc(stage)}</strong>
-        <button onclick="bulkStage(${index},true)">全ページ完了</button>
-        <button class="gray" onclick="bulkStage(${index},false)">全ページ解除</button>
-      </div>
-    `;
-  });
-
-  html += `
-    </div>
-
-    <div class="bulk-panel">
-      <h3>ページごとの一括操作</h3>
-
-      <p class="muted">
-        例：3～4ページだけまとめて完了にできます。
-      </p>
-
-      <label>開始ページ</label>
-      <select id="bulkStart">
-        ${Array.from({length:b.pages.length},(_,i)=>
-          `<option value="${i}">${i+1}ページ</option>`
-        ).join("")}
-      </select>
-
-      <label>終了ページ</label>
-      <select id="bulkEnd">
-        ${Array.from({length:b.pages.length},(_,i)=>
-          `<option value="${i}" ${i===Math.min(3,b.pages.length-1)?"selected":""}>${i+1}ページ</option>`
-        ).join("")}
-      </select>
-
-      <label>対象の工程</label>
-      <select id="bulkStageSelect">
-        <option value="all">すべての工程</option>
-        ${b.stages.map((s,i)=>
-          `<option value="${i}">${esc(s)}</option>`
-        ).join("")}
-      </select>
-
-      <div class="bulk-row">
-        <button onclick="bulkPages(true)">選択範囲を完了</button>
-        <button class="gray" onclick="bulkPages(false)">選択範囲を解除</button>
-      </div>
-    </div>
-  `;
-
-  if (b.cover && b.cover.enabled) {
-    html += `
-      <div class="cover-section">
-        <h3>表紙・裏表紙</h3>
-        <p class="muted">表紙と裏表紙の進捗をまとめて管理します。</p>
-
-        <div class="stage-checks">
-    `;
-
-    b.stages.forEach(function(stage,index) {
-      const checked = b.cover.done.includes(stage);
-
-      html += `
-        <label class="stage-check">
-          <input
-            type="checkbox"
-            ${checked?"checked":""}
-            onchange="toggleCoverStage(${index},this.checked)"
-          >
-          ${esc(stage)}
-        </label>
-      `;
+  if (book.genre === "グッズ") {
+    container.innerHTML = '<p class="muted">グッズは制作数量で管理するため、ページごとの進捗入力はありません。</p>';
+  } else {
+    const bookStages = Array.isArray(book.stages) && book.stages.length ? book.stages : stages;
+    function makeChecks(doneList, pageIndex, isCover) {
+      return bookStages.map(function (stage) {
+        const checked = (doneList || []).includes(stage);
+        const stageArgument = JSON.stringify(stage).replace(/"/g, "&quot;");
+        return `<label class="check-label"><input type="checkbox" ${checked ? "checked" : ""} onchange="toggleProgress('${esc(book.id)}', ${pageIndex}, ${stageArgument}, ${isCover})"> ${esc(stage)}</label>`;
+      }).join("");
+    }
+    let html = "";
+    if (book.cover && book.cover.enabled) {
+      html += `<div class="card"><h3>表紙・裏表紙</h3>${makeChecks(book.cover.done, -1, true)}</div>`;
+    }
+    (book.pages || []).forEach(function (page, index) {
+      html += `<div class="card"><h3>本文 ${index + 1}ページ</h3>${makeChecks(page.done, index, false)}</div>`;
     });
-
-    html += `
-        </div>
-      </div>
-    `;
+    container.innerHTML = html || '<p class="muted">進捗を入力できるページがありません。</p>';
   }
-
-  html += `<h3>ページごとの進捗</h3>`;
-
-  b.pages.forEach(function(page,index) {
-    const doneCount = page.done.filter(function(s) {
-      return b.stages.includes(s);
-    }).length;
-
-    html += `
-      <div class="page-progress">
-
-        <div class="page-progress-header">
-          <strong>P${String(index+1).padStart(2,"0")}</strong>
-
-          <span class="muted">
-            ${doneCount}/${b.stages.length} 完了
-          </span>
-        </div>
-
-        <div class="stage-checks">
-    `;
-
-    b.stages.forEach(function(stage,stageIndex) {
-      const checked = page.done.includes(stage);
-
-      html += `
-        <label class="stage-check">
-          <input
-            type="checkbox"
-            ${checked?"checked":""}
-            onchange="toggleStage(${index},${stageIndex},this.checked)"
-          >
-          ${esc(stage)}
-        </label>
-      `;
-    });
-
-    html += `
-        </div>
-      </div>
-    `;
-  });
-
-  content.innerHTML = html;
-
   document.getElementById("detailModal").style.display = "block";
 }
 
-
-// ======================================
-// 工程ごとの一括操作
-// ======================================
-
-function bulkStage(stageIndex, checked) {
-  const b = books.find(function(x) {
-    return x.id === currentId;
-  });
-
-  if (!b) return;
-
-  const stage = b.stages[stageIndex];
-
-  if (!stage) return;
-
-  b.pages.forEach(function(page) {
-    if (checked) {
-      if (!page.done.includes(stage)) {
-        page.done.push(stage);
-      }
-    } else {
-      page.done = page.done.filter(function(s) {
-        return s !== stage;
-      });
-    }
-  });
-
+function toggleProgress(id, pageIndex, stage, isCover) {
+  const book = books.find(function (item) { return item.id === id; });
+  if (!book) return;
+  let target;
+  if (isCover) {
+    if (!book.cover) book.cover = { enabled: true, done: [] };
+    if (!Array.isArray(book.cover.done)) book.cover.done = [];
+    target = book.cover.done;
+  } else {
+    if (!book.pages || !book.pages[pageIndex]) return;
+    if (!Array.isArray(book.pages[pageIndex].done)) book.pages[pageIndex].done = [];
+    target = book.pages[pageIndex].done;
+  }
+  if (target.includes(stage)) target.splice(target.indexOf(stage), 1);
+  else target.push(stage);
   persist();
-  openDetail(currentId);
+  openDetail(id);
 }
 
-
-// ======================================
-// ページ範囲の一括操作
-// ======================================
-
-function bulkPages(checked) {
-  const b = books.find(function(x) {
-    return x.id === currentId;
-  });
-
-  if (!b) return;
-
-  let start = Number(
-    document.getElementById("bulkStart").value
-  );
-
-  let end = Number(
-    document.getElementById("bulkEnd").value
-  );
-
-  const selectedStage =
-    document.getElementById("bulkStageSelect").value;
-
-  if (start > end) {
-    const temp = start;
-    start = end;
-    end = temp;
-  }
-
-  if (
-    !Number.isInteger(start) ||
-    !Number.isInteger(end) ||
-    start < 0 ||
-    end >= b.pages.length
-  ) {
-    alert("ページ範囲を確認してください。");
-    return;
-  }
-
-  const targetStages = selectedStage === "all"
-    ? b.stages
-    : [b.stages[Number(selectedStage)]];
-
-  for (let i = start; i <= end; i++) {
-    targetStages.forEach(function(stage) {
-      if (!stage) return;
-
-      if (checked) {
-        if (!b.pages[i].done.includes(stage)) {
-          b.pages[i].done.push(stage);
-        }
-      } else {
-        b.pages[i].done = b.pages[i].done.filter(function(s) {
-          return s !== stage;
-        });
-      }
-    });
-  }
-
-  persist();
-  openDetail(currentId);
+function closeDetail() {
+  document.getElementById("detailModal").style.display = "none";
+  currentId = null;
 }
-
-
-// ======================================
-// アーカイブ
-// ======================================
 
 function requestArchive(id) {
+  if (!books.some(function (book) { return book.id === id; })) return;
   archiveTargetId = id;
-
   document.getElementById("archiveModal").style.display = "block";
 }
 
+function confirmArchive() {
+  const book = books.find(function (item) { return item.id === archiveTargetId; });
+  if (!book) { closeArchive(); return; }
+  book.archived = true;
+  archiveTargetId = null;
+  closeArchive();
+  persist();
+  show("archive");
+}
 
 function closeArchive() {
   document.getElementById("archiveModal").style.display = "none";
+  archiveTargetId = null;
 }
-
-
-function confirmArchive() {
-  const b = books.find(function(x) {
-    return x.id === archiveTargetId;
-  });
-
-  if (!b) {
-    closeArchive();
-    return;
-  }
-
-  b.archived = true;
-
-  closeArchive();
-  persist();
-}
-
-
-// ======================================
-// アーカイブから戻す
-// ======================================
 
 function restoreBook(id) {
-  const b = books.find(function(x) {
-    return x.id === id;
-  });
-
-  if (!b) return;
-
-  b.archived = false;
-
+  const book = books.find(function (item) { return item.id === id; });
+  if (!book) return;
+  book.archived = false;
   persist();
+  renderArchive();
+  renderWorks();
+  render();
 }
 
-
 // ======================================
-// 作品カードの表示
+// 作品一覧
 // ======================================
 
 function renderWorks() {
@@ -886,19 +789,17 @@ function renderWorks() {
     document.getElementById("search")?.value || ""
   ).toLowerCase();
 
-  const genre = (
-    document.getElementById("genreFilter")?.value || ""
-  );
+  const genre =
+    document.getElementById("genreFilter")?.value || "";
 
-  const priority = (
-    document.getElementById("priorityFilter")?.value || ""
-  );
+  const priority =
+    document.getElementById("priorityFilter")?.value || "";
 
-  const active = books.filter(function(b) {
+  const active = books.filter(function (b) {
     return !b.archived;
   });
 
-  const filtered = active.filter(function(b) {
+  const filtered = active.filter(function (b) {
     return (
       b.name.toLowerCase().includes(query) &&
       (!genre || b.genre === genre) &&
@@ -912,32 +813,40 @@ function renderWorks() {
       : '<p class="muted">作品がありません。</p>';
 }
 
-
 // ======================================
-// アーカイブ一覧
+// 完成作品一覧
 // ======================================
 
 function renderArchive() {
-  const archived = books.filter(function(b) {
+  const archived = books.filter(function (b) {
     return b.archived;
   });
 
   document.getElementById("archiveList").innerHTML =
     archived.length
-      ? archived.map(function(b) {
+      ? archived.map(function (b) {
           return `
             <div class="work-card">
               <span class="archive-label">完成作品</span>
+
               <h3>${esc(b.name)}</h3>
+
               <p class="muted">${esc(b.genre)}</p>
 
+              
               <div class="work-actions">
                 <button onclick="restoreBook('${b.id}')">
                   制作中に戻す
                 </button>
 
-                <button class="gray" onclick="editBook('${b.id}')">
+                <button class="gray"
+                  onclick="editBook('${b.id}')">
                   編集
+                </button>
+
+                <button class="red"
+                  onclick="deleteBook('${b.id}')">
+                  削除
                 </button>
               </div>
             </div>
@@ -946,10 +855,10 @@ function renderArchive() {
       : '<p class="muted">完成作品はまだありません。</p>';
 }
 
-
 // ======================================
 // 締切・作業ペース計算
 // ======================================
+
 
 function calculate(b) {
   let remaining = 0;
@@ -957,51 +866,61 @@ function calculate(b) {
   if (b.genre === "グッズ") {
     remaining = b.quantity || 0;
   } else {
-    b.pages.forEach(function(page) {
-      const done = (page.done || []).filter(function(s) {
+    b.pages.forEach(function (page) {
+      const done = (page.done || []).filter(function (s) {
         return b.stages.includes(s);
       }).length;
 
-      remaining += 1 - done / Math.max(1, b.stages.length);
+      remaining +=
+        1 - done / Math.max(1, b.stages.length);
     });
 
     if (b.cover && b.cover.enabled) {
-      const done = b.cover.done.filter(function(s) {
+      const done = b.cover.done.filter(function (s) {
         return b.stages.includes(s);
       }).length;
 
-      remaining += 1 - done / Math.max(1, b.stages.length);
+      remaining +=
+        1 - done / Math.max(1, b.stages.length);
     }
   }
 
-  const remainingHours = remaining * settings.hoursPerPage;
+  const remainingHours =
+    remaining * settings.hoursPerPage;
 
-  if (!b.deadline) {
+  // 進捗計算には入稿締切日を使用
+  if (!b.printDeadline) {
     return {
-      remaining: remaining,
-      remainingHours: remainingHours,
+      remaining,
+      remainingHours,
       available: 0,
       days: 0,
+      workDays: 0,
       requiredPages: 0,
-      status: "締切を設定してください"
+      status: "入稿締切日を設定してください"
     };
   }
 
   const now = new Date();
   now.setHours(0, 0, 0, 0);
 
-  const end = new Date(b.deadline + "T00:00:00");
+  const end = new Date(b.printDeadline + "T00:00:00");
 
   let available = 0;
   let workDays = 0;
 
-  for (let d = new Date(now); d < end; d.setDate(d.getDate() + 1)) {
+  for (
+    let d = new Date(now);
+    d < end;
+    d.setDate(d.getDate() + 1)
+  ) {
     const key = dateKey(d);
 
     if (settings.offDates.includes(key)) continue;
     if (settings.restDays.includes(d.getDay())) continue;
 
-    const weekend = d.getDay() === 0 || d.getDay() === 6;
+    const weekend =
+      d.getDay() === 0 || d.getDay() === 6;
 
     const hours = weekend
       ? Number(settings.holidayHours)
@@ -1018,22 +937,22 @@ function calculate(b) {
     Math.ceil((end - now) / 86400000)
   );
 
-  const requiredPages = workDays > 0
-    ? remaining / workDays
-    : 0;
+  const requiredPages =
+    workDays > 0 ? remaining / workDays : 0;
 
-  const status = remainingHours <= available
-    ? "予定ペースで間に合う見込みです"
-    : "現在の作業時間では厳しい可能性があります";
+  const status =
+    remainingHours <= available
+      ? "予定ペースで間に合う見込みです"
+      : "現在の作業時間では厳しい可能性があります";
 
   return {
-    remaining: remaining,
-    remainingHours: remainingHours,
-    available: available,
-    days: days,
-    workDays: workDays,
-    requiredPages: requiredPages,
-    status: status
+    remaining,
+    remainingHours,
+    available,
+    days,
+    workDays,
+    requiredPages,
+    status
   };
 }
 
@@ -1044,52 +963,65 @@ function calculate(b) {
 
 function dateKey(date) {
   const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
+
+  const m = String(date.getMonth() + 1)
+    .padStart(2, "0");
+
+  const d = String(date.getDate())
+    .padStart(2, "0");
 
   return `${y}-${m}-${d}`;
 }
-
 
 // ======================================
 // 締切一覧
 // ======================================
 
 function renderSchedule() {
-  const list = document.getElementById("scheduleList");
+  const list =
+    document.getElementById("scheduleList");
 
-  const targets = books.filter(function(b) {
-    return !b.archived && b.deadline;
-  }).sort(function(a, b) {
-    return a.deadline.localeCompare(b.deadline);
-  });
+ 
+  const targets = books
+    .filter(function (b) {
+      return !b.archived && b.printDeadline;
+    })
+    .sort(function (a, b) {
+      return a.printDeadline.localeCompare(b.printDeadline);
+    });
+
 
   if (!targets.length) {
-    list.innerHTML = '<p class="muted">締切はまだ登録されていません。</p>';
+    list.innerHTML =
+      '<p class="muted">締切はまだ登録されていません。</p>';
+
     return;
   }
 
-  list.innerHTML = targets.map(function(b) {
+  list.innerHTML = targets.map(function (b) {
     const result = calculate(b);
 
-    const daily = result.requiredPages > 0
-      ? result.requiredPages.toFixed(1)
-      : "0";
+    const daily =
+      result.requiredPages > 0
+        ? result.requiredPages.toFixed(1)
+        : "0";
 
-    const daysLeft = result.days;
-
-    const isLate = result.status !== "予定ペースで間に合う見込みです";
+    const isLate =
+      result.status !== "予定ペースで間に合う見込みです";
 
     return `
       <div class="deadline-card">
+
         <h3>${esc(b.name)}</h3>
 
+  
         <p class="muted">
-          締切：${esc(b.deadline)}
+          入稿締切日：${esc(b.printDeadline)}
         </p>
 
+
         <div class="deadline-days">
-          ${daysLeft}日
+          ${result.days}日
         </div>
 
         <p class="muted">締切までの残り日数</p>
@@ -1098,12 +1030,16 @@ function renderSchedule() {
 
           <div class="deadline-item">
             <small>残り作業量</small>
-            <strong>${result.remaining.toFixed(1)}ページ相当</strong>
+            <strong>
+              ${result.remaining.toFixed(1)}ページ相当
+            </strong>
           </div>
 
           <div class="deadline-item">
             <small>必要な作業時間</small>
-            <strong>${result.remainingHours.toFixed(1)}時間</strong>
+            <strong>
+              ${result.remainingHours.toFixed(1)}時間
+            </strong>
           </div>
 
           <div class="deadline-item">
@@ -1118,7 +1054,9 @@ function renderSchedule() {
 
         </div>
 
-        <div class="deadline-status ${isLate ? "warning" : "success"}">
+        <div class="deadline-status ${
+          isLate ? "warning" : "success"
+        }">
           ${esc(result.status)}
         </div>
 
@@ -1129,6 +1067,7 @@ function renderSchedule() {
         <button onclick="openDetail('${b.id}')">
           進捗を入力
         </button>
+
       </div>
     `;
   }).join("");
@@ -1143,7 +1082,6 @@ function changeMonth(amount) {
   calendarDate.setMonth(calendarDate.getMonth() + amount);
   renderCalendar();
 }
-
 
 function renderCalendar() {
   const year = calendarDate.getFullYear();
@@ -1179,6 +1117,7 @@ function renderCalendar() {
 
     html += `
       <button
+        type="button"
         class="${classes}"
         onclick="toggleOffDate('${key}')"
         title="${isOff ? "作業不可日" : "作業可能日"}"
@@ -1191,13 +1130,17 @@ function renderCalendar() {
 
   document.getElementById("calendar").innerHTML = html;
 
+  const sortedDates = [...settings.offDates].sort();
+
   document.getElementById("offDates").innerHTML =
-    settings.offDates.length
-      ? [...settings.offDates].sort().map(function(date) {
+    sortedDates.length
+      ? sortedDates.map(function (date) {
           return `
             <div class="section-heading">
               <span>${esc(date)}</span>
-              <button class="gray" onclick="toggleOffDate('${date}')">
+
+              <button type="button" class="gray"
+                onclick="toggleOffDate('${date}')">
                 解除
               </button>
             </div>
@@ -1206,10 +1149,13 @@ function renderCalendar() {
       : '<p class="muted">作業不可日は登録されていません。</p>';
 }
 
+// ======================================
+// 作業不可日の登録・解除
+// ======================================
 
 function toggleOffDate(key) {
   if (settings.offDates.includes(key)) {
-    settings.offDates = settings.offDates.filter(function(d) {
+    settings.offDates = settings.offDates.filter(function (d) {
       return d !== key;
     });
   } else {
@@ -1219,13 +1165,45 @@ function toggleOffDate(key) {
   persist();
 }
 
+// ======================================
+// 設定画面の作業不可日ボタン
+// ======================================
+
+function renderOffDateSettings() {
+  const container = document.getElementById("offDateSettings");
+
+  if (!container) return;
+
+  container.innerHTML = `
+    <div class="card">
+      <h3>個別の作業不可日</h3>
+
+      <p class="muted">
+        イベントや予定などで作業できない日を設定できます。
+      </p>
+
+      <button type="button"
+        onclick="openOffDateCalendar()">
+        作業できない日を設定する
+      </button>
+
+      <p class="muted">
+        登録済み：${settings.offDates.length}日
+      </p>
+    </div>
+  `;
+}
+
+function openOffDateCalendar() {
+  show("calendarPage");
+}
 
 // ======================================
 // テーマカラー
 // ======================================
 
 function applyTheme(name) {
-  const theme = themes.find(function(t) {
+  const theme = themes.find(function (t) {
     return t.name === name;
   });
 
@@ -1252,22 +1230,23 @@ function applyTheme(name) {
   persist();
 }
 
-
 function renderThemeList() {
   const container = document.getElementById("themeList");
 
-  container.innerHTML = themes.map(function(theme) {
+  if (!container) return;
+
+  container.innerHTML = themes.map(function (theme) {
     const selected = settings.theme === theme.name;
 
     return `
       <button
+        type="button"
         class="theme-option ${selected ? "selected" : ""}"
         onclick="applyTheme('${theme.name}')"
       >
-        <div
-          class="theme-swatch"
-          style="background:${theme.color}"
-        ></div>
+        <div class="theme-swatch"
+          style="background:${theme.color}">
+        </div>
 
         ${theme.name}
         ${selected ? " ✓" : ""}
@@ -1275,7 +1254,6 @@ function renderThemeList() {
     `;
   }).join("");
 }
-
 
 // ======================================
 // 設定画面
@@ -1302,7 +1280,7 @@ function renderSettings() {
   ];
 
   document.getElementById("restChecks").innerHTML =
-    days.map(function(day, index) {
+    days.map(function (day, index) {
       return `
         <label>
           <input
@@ -1315,17 +1293,17 @@ function renderSettings() {
       `;
     }).join("");
 
+  renderOffDateSettings();
   renderThemeList();
 
   document.getElementById("stageList").innerHTML =
-    stages.map(function(stage, index) {
+    stages.map(function (stage, index) {
       return `
         <div class="section-heading">
           <span>${esc(stage)}</span>
-          <button
-            class="red"
-            onclick="removeStage(${index})"
-          >
+
+          <button type="button" class="red"
+            onclick="removeStage(${index})">
             削除
           </button>
         </div>
@@ -1333,6 +1311,9 @@ function renderSettings() {
     }).join("");
 }
 
+// ======================================
+// 設定保存
+// ======================================
 
 function saveSettings() {
   const hoursPerPage = Number(
@@ -1365,7 +1346,7 @@ function saveSettings() {
 
   settings.restDays = Array.from(
     document.querySelectorAll("#restChecks input:checked")
-  ).map(function(input) {
+  ).map(function (input) {
     return Number(input.value);
   });
 
@@ -1373,7 +1354,6 @@ function saveSettings() {
 
   alert("設定を保存しました。");
 }
-
 
 // ======================================
 // 工程カスタマイズ
@@ -1395,17 +1375,15 @@ function addStage() {
 
   stages.push(name);
 
-  books.forEach(function(b) {
+  books.forEach(function (b) {
     if (!b.stages.includes(name)) {
       b.stages.push(name);
     }
   });
 
   input.value = "";
-
   persist();
 }
-
 
 function removeStage(index) {
   const name = stages[index];
@@ -1418,19 +1396,19 @@ function removeStage(index) {
 
   stages.splice(index, 1);
 
-  books.forEach(function(b) {
-    b.stages = b.stages.filter(function(s) {
+  books.forEach(function (b) {
+    b.stages = b.stages.filter(function (s) {
       return s !== name;
     });
 
-    b.pages.forEach(function(page) {
-      page.done = page.done.filter(function(s) {
+    b.pages.forEach(function (page) {
+      page.done = page.done.filter(function (s) {
         return s !== name;
       });
     });
 
     if (b.cover) {
-      b.cover.done = b.cover.done.filter(function(s) {
+      b.cover.done = b.cover.done.filter(function (s) {
         return s !== name;
       });
     }
@@ -1439,16 +1417,16 @@ function removeStage(index) {
   persist();
 }
 
-
 // ======================================
-// バックアップ
+// バックアップ書き出し
 // ======================================
 
 function exportData() {
   const data = {
     books: books,
     stages: stages,
-    settings: settings
+    settings: settings,
+    printerRecords: printerRecords
   };
 
   const blob = new Blob(
@@ -1457,8 +1435,8 @@ function exportData() {
   );
 
   const url = URL.createObjectURL(blob);
-
   const a = document.createElement("a");
+
   a.href = url;
   a.download = "AtelierNote-backup.json";
 
@@ -1467,6 +1445,9 @@ function exportData() {
   URL.revokeObjectURL(url);
 }
 
+// ======================================
+// バックアップ復元
+// ======================================
 
 function importData() {
   const fileInput = document.getElementById("importFile");
@@ -1483,7 +1464,7 @@ function importData() {
 
   const reader = new FileReader();
 
-  reader.onload = function(event) {
+  reader.onload = function (event) {
     try {
       const data = JSON.parse(event.target.result);
 
@@ -1502,6 +1483,37 @@ function importData() {
         ...(data.settings || {})
       };
 
+      if (!Array.isArray(settings.restDays)) {
+        settings.restDays = [];
+      }
+
+      if (!Array.isArray(settings.offDates)) {
+        settings.offDates = [];
+      }
+
+      if (Array.isArray(data.printerRecords)) {
+        printerRecords = data.printerRecords;
+      }
+
+      books.forEach(function (b) {
+        b.pages = Array.isArray(b.pages) ? b.pages : [];
+        b.stages = Array.isArray(b.stages) ? b.stages : [...stages];
+
+        b.pages.forEach(function (p) {
+          p.done = Array.isArray(p.done) ? p.done : [];
+        });
+
+        if (!b.cover) {
+          b.cover = { enabled: false, done: [] };
+        }
+
+        b.cover.done = Array.isArray(b.cover.done)
+          ? b.cover.done
+          : [];
+      });
+
+      savePrinterRecords();
+      applyTheme(settings.theme);
       persist();
 
       alert("データを復元しました。");
@@ -1514,77 +1526,9 @@ function importData() {
   reader.readAsText(file);
 }
 
-
 // ======================================
-// メイン描画
+// 印刷所・製本情報管理
 // ======================================
-
-function render() {
-  const active = books.filter(function(b) {
-    return !b.archived;
-  });
-
-  const totalPages = active.reduce(function(sum, b) {
-    return sum + (b.pageCount || 0);
-  }, 0);
-
-  const average = active.length
-    ? Math.round(
-        active.reduce(function(sum, b) {
-          return sum + completion(b);
-        }, 0) / active.length
-      )
-    : 0;
-
-  document.getElementById("total").textContent =
-    active.length;
-
-  document.getElementById("activeTotal").textContent =
-    active.length;
-
-  document.getElementById("pages").textContent =
-    totalPages;
-
-  document.getElementById("avg").textContent =
-    average + "%";
-
-  document.getElementById("homeList").innerHTML =
-    active.length
-      ? active.map(card).join("")
-      : '<p class="muted">まだ作品がありません。</p>';
-
-  renderWorks();
-  renderArchive();
-  renderSchedule();
-  renderCalendar();
-  renderSettings();
-  renderPrinterRecords();
-}
-
-
-// ======================================
-// 印刷所情報管理
-// ======================================
-
-// 印刷所情報の読み込み
-function loadPrinterRecords() {
-  try {
-    const raw = localStorage.getItem(PRINTER_STORAGE_KEY);
-
-    if (!raw) {
-      printerRecords = [];
-      return;
-    }
-
-    const data = JSON.parse(raw);
-
-    printerRecords = Array.isArray(data) ? data : [];
-
-  } catch (error) {
-    printerRecords = [];
-  }
-}
-
 
 // 印刷所情報の保存
 function savePrinterRecords() {
@@ -1602,24 +1546,81 @@ function savePrinterRecords() {
   }
 }
 
+// ======================================
+// 印刷所登録フォームの開閉
+// ======================================
+
+function togglePrinterForm(force) {
+  const area = document.getElementById("printerFormArea");
+  const button = document.getElementById("printerFormToggle");
+
+  if (!area) return;
+
+  const shouldOpen = typeof force === "boolean"
+    ? force
+    : area.classList.contains("hidden");
+
+  area.classList.toggle("hidden", !shouldOpen);
+
+  if (button) {
+    button.textContent = shouldOpen
+      ? "登録フォームを閉じる"
+      : "＋ 印刷所・製本情報を登録する";
+  }
+
+  if (shouldOpen) {
+    area.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+}
+
+
 
 // ======================================
-// 印刷所情報の取得
+// 印刷所登録フォームを開く
 // ======================================
+function openPrinterRegistration() {
+  const area = document.getElementById("printerFormArea");
+  const bookArea = document.getElementById("bookPrinterArea");
+  const modal = document.getElementById("modal");
+  const button = document.getElementById("printerFormToggle");
+  if (!area) return;
+
+  const modalIsOpen = modal && modal.style.display === "block";
+  if (modalIsOpen && bookArea) {
+    printerFormInline = true;
+    bookArea.appendChild(area);
+    area.classList.remove("hidden");
+    if (button) button.style.display = "none";
+    area.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+
+  restorePrinterFormHome();
+  show("printerPage");
+  togglePrinterForm(true);
+}
 
 function getPrinterFormData() {
   return {
     shop: document.getElementById("printerShop").value.trim(),
+
     website: document.getElementById("printerWebsite").value.trim(),
+
     plan: document.getElementById("printerPlan").value.trim(),
 
     size: document.getElementById("printerSize").value,
 
     coverPaper: document.getElementById("coverPaper").value.trim(),
+
     coverFinish: document.getElementById("coverFinish").value.trim(),
+
     bodyPaper: document.getElementById("bodyPaper").value.trim(),
 
     flyleaf: document.getElementById("flyleaf").value.trim(),
+
     flyleafPosition: document.getElementById("flyleafPosition").value,
 
     frontispiece: document.getElementById("frontispiece").value.trim(),
@@ -1627,18 +1628,22 @@ function getPrinterFormData() {
     printPages: document.getElementById("printPages").value,
 
     foil: document.getElementById("foil").value.trim(),
+
     foilPosition: document.getElementById("foilPosition").value.trim(),
+
     otherFinish: document.getElementById("otherFinish").value.trim(),
 
     printPrice: document.getElementById("printPrice").value,
+
     optionPrice: document.getElementById("optionPrice").value,
+
     shippingPrice: document.getElementById("shippingPrice").value,
+
     totalPrice: document.getElementById("totalPrice").value,
 
     memo: document.getElementById("printerMemoExtra").value.trim()
   };
 }
-
 
 // ======================================
 // 印刷料金計算
@@ -1658,9 +1663,8 @@ function calculatePrintPrice() {
     print + option + shipping;
 }
 
-
 // ======================================
-// URLを安全に確認
+// URLの確認
 // ======================================
 
 function validPrinterUrl(value) {
@@ -1683,7 +1687,6 @@ function validPrinterUrl(value) {
   }
 }
 
-
 // ======================================
 // 印刷所サイトを開く
 // ======================================
@@ -1702,9 +1705,8 @@ function openPrinterWebsite() {
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
-
 // ======================================
-// 印刷所フォームを空にする
+// 印刷所フォームをクリア
 // ======================================
 
 function clearPrinterForm() {
@@ -1730,7 +1732,7 @@ function clearPrinterForm() {
     "printerMemoExtra"
   ];
 
-  ids.forEach(function(id) {
+  ids.forEach(function (id) {
     const element = document.getElementById(id);
 
     if (element) {
@@ -1740,20 +1742,22 @@ function clearPrinterForm() {
 
   editingPrinterId = null;
 
-  const button = document.getElementById("printerSaveButton");
+  const button =
+    document.getElementById("printerSaveButton");
 
   if (button) {
-    button.textContent = "印刷所情報を保存";
+    button.textContent = "印刷所・製本情報を保存";
   }
 }
 
-
 // ======================================
-// 印刷所情報の保存・更新
+// 印刷所情報の新規登録・更新
 // ======================================
 
 function saveOrUpdatePrinterRecord() {
   const data = getPrinterFormData();
+  const savedId = editingPrinterId ||
+  "printer_" + Date.now();
 
   if (!data.shop) {
     alert("印刷所名を入力してください。");
@@ -1761,12 +1765,14 @@ function saveOrUpdatePrinterRecord() {
   }
 
   if (data.website && !validPrinterUrl(data.website)) {
-    alert("URLはhttp://またはhttps://から始まる形式で入力してください。");
+    alert(
+      "URLはhttp://またはhttps://から始まる形式で入力してください。"
+    );
     return;
   }
 
   if (editingPrinterId) {
-    printerRecords = printerRecords.map(function(record) {
+    printerRecords = printerRecords.map(function (record) {
       if (record.id === editingPrinterId) {
         return {
           ...record,
@@ -1779,38 +1785,44 @@ function saveOrUpdatePrinterRecord() {
 
   } else {
     printerRecords.push({
-      id: "printer_" + Date.now(),
+      id: savedId,
       ...data
     });
   }
 
-  if (!savePrinterRecords()) {
-    return;
-  }
+  if (!savePrinterRecords()) return;
 
-  alert(
-    editingPrinterId
-      ? "印刷所情報を更新しました。"
-      : "印刷所情報を保存しました。"
-  );
+  const wasEditing = !!editingPrinterId;
 
-  clearPrinterForm();
-  renderPrinterRecords();
+clearPrinterForm();
+if (printerFormInline) {
+  restorePrinterFormHome();
+  togglePrinterForm(false);
+} else {
+  togglePrinterForm(false);
 }
 
+renderPrinterRecords();
+renderBookPrinterSelect(savedId);
+
+  alert(
+    wasEditing
+      ? "印刷所・製本情報を更新しました。"
+      : "印刷所・製本情報を登録しました。"
+  );
+}
 
 // 以前の関数名との互換用
 function savePrinterRecord() {
   saveOrUpdatePrinterRecord();
 }
 
-
 // ======================================
 // 印刷所情報の編集
 // ======================================
 
 function editPrinterRecord(id) {
-  const record = printerRecords.find(function(item) {
+  const record = printerRecords.find(function (item) {
     return item.id === id;
   });
 
@@ -1840,7 +1852,7 @@ function editPrinterRecord(id) {
     printerMemoExtra: record.memo
   };
 
-  Object.keys(fields).forEach(function(id) {
+  Object.keys(fields).forEach(function (id) {
     const element = document.getElementById(id);
 
     if (element) {
@@ -1848,25 +1860,18 @@ function editPrinterRecord(id) {
     }
   });
 
-  const button = document.getElementById("printerSaveButton");
+  document.getElementById("printerSaveButton").textContent =
+    "変更を保存";
 
-  if (button) {
-    button.textContent = "変更を保存";
-  }
-
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
+  togglePrinterForm(true);
 }
-
 
 // ======================================
 // 印刷所情報の削除
 // ======================================
 
 function deletePrinterRecord(id) {
-  const record = printerRecords.find(function(item) {
+  const record = printerRecords.find(function (item) {
     return item.id === id;
   });
 
@@ -1876,26 +1881,35 @@ function deletePrinterRecord(id) {
     return;
   }
 
-  printerRecords = printerRecords.filter(function(item) {
+  printerRecords = printerRecords.filter(function (item) {
     return item.id !== id;
+  });
+
+  // 削除した印刷所と紐づいていた作品は未設定にする
+  books.forEach(function (book) {
+    if (book.printerRecordId === id) {
+      book.printerRecordId = "";
+    }
   });
 
   savePrinterRecords();
 
   if (editingPrinterId === id) {
     clearPrinterForm();
+    togglePrinterForm(false);
   }
 
+  persist();
   renderPrinterRecords();
 }
 
-
 // ======================================
-// 印刷所情報一覧の表示
+// 印刷所情報一覧
 // ======================================
 
 function renderPrinterRecords() {
-  const container = document.getElementById("printerRecordsList");
+  const container =
+    document.getElementById("printerRecordsList");
 
   if (!container) return;
 
@@ -1906,12 +1920,17 @@ function renderPrinterRecords() {
     return;
   }
 
-  container.innerHTML = printerRecords.map(function(record) {
-    const price = record.totalPrice
+  container.innerHTML = printerRecords.map(function (record) {
+    const price = record.totalPrice !== ""
+      && record.totalPrice != null
       ? Number(record.totalPrice).toLocaleString() + "円"
       : "未入力";
 
     const website = validPrinterUrl(record.website);
+
+    const linkedBooks = books.filter(function (book) {
+      return book.printerRecordId === record.id;
+    });
 
     return `
       <div class="work-card printer-record">
@@ -1928,6 +1947,14 @@ function renderPrinterRecords() {
           ? `<p class="muted">サイズ：${esc(record.size)}</p>`
           : ""}
 
+        ${record.coverPaper
+          ? `<p class="muted">表紙用紙：${esc(record.coverPaper)}</p>`
+          : ""}
+
+        ${record.bodyPaper
+          ? `<p class="muted">本文用紙：${esc(record.bodyPaper)}</p>`
+          : ""}
+
         ${record.printPages
           ? `<p class="muted">ページ数：${esc(record.printPages)}</p>`
           : ""}
@@ -1935,19 +1962,31 @@ function renderPrinterRecords() {
         <p class="muted">合計金額：${price}</p>
 
         ${website
-          ? `<p><a href="${esc(website)}" target="_blank" rel="noopener noreferrer">公式サイトを開く</a></p>`
+          ? `<p>
+              <a href="${esc(website)}"
+                target="_blank"
+                rel="noopener noreferrer">
+                公式サイトを開く ↗
+              </a>
+            </p>`
           : ""}
 
         ${record.memo
           ? `<p class="muted">${esc(record.memo)}</p>`
           : ""}
 
+        <p class="muted">
+          紐づいている作品：${linkedBooks.length}件
+        </p>
+
         <div class="work-actions">
-          <button class="gray" onclick="editPrinterRecord('${record.id}')">
+          <button class="gray"
+            onclick="editPrinterRecord('${record.id}')">
             編集
           </button>
 
-          <button class="red" onclick="deletePrinterRecord('${record.id}')">
+          <button class="red"
+            onclick="deletePrinterRecord('${record.id}')">
             削除
           </button>
         </div>
@@ -1957,12 +1996,11 @@ function renderPrinterRecords() {
   }).join("");
 }
 
-
 // ======================================
 // 印刷料金の自動計算イベント
 // ======================================
 
-["printPrice", "optionPrice", "shippingPrice"].forEach(function(id) {
+["printPrice", "optionPrice", "shippingPrice"].forEach(function (id) {
   const element = document.getElementById(id);
 
   if (element) {
@@ -1970,14 +2008,6 @@ function renderPrinterRecords() {
   }
 });
 
-
 // ======================================
-// 起動処理
-// ======================================
-
-loadData();
-loadPrinterRecords();
-
-applyTheme(settings.theme);
-
-render();
+// メイン描画
+// ======================
