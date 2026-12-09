@@ -280,25 +280,6 @@ function show(id) {
   });
 }
 
-// 設定画面を開く
-let previousPage = "home";
-
-function openSettings() {
-  const activePage = document.querySelector(".page.active");
-
-  if (activePage && activePage.id !== "settings") {
-    previousPage = activePage.id;
-  }
-
-  currentCategory = "progress";
-  show("settings");
-}
-
-// 設定画面を閉じる
-function closeSettings() {
-  show(previousPage);
-}
-
 // ======================================
 // 文字の安全な表示
 // ======================================
@@ -833,7 +814,6 @@ function renderArchive() {
 
               <p class="muted">${esc(b.genre)}</p>
 
-              
               <div class="work-actions">
                 <button onclick="restoreBook('${b.id}')">
                   制作中に戻す
@@ -842,11 +822,6 @@ function renderArchive() {
                 <button class="gray"
                   onclick="editBook('${b.id}')">
                   編集
-                </button>
-
-                <button class="red"
-                  onclick="deleteBook('${b.id}')">
-                  削除
                 </button>
               </div>
             </div>
@@ -2010,4 +1985,67 @@ function renderPrinterRecords() {
 
 // ======================================
 // メイン描画
-// ======================
+// ======================================
+
+function render() {
+  const active = books.filter(function (b) {
+    return !b.archived;
+  });
+
+  const totalPages = active.reduce(function (sum, b) {
+    return sum + (b.pageCount || 0);
+  }, 0);
+
+  const average = active.length
+    ? Math.round(
+        active.reduce(function (sum, b) {
+          return sum + completion(b);
+        }, 0) / active.length
+      )
+    : 0;
+
+  document.getElementById("total").textContent =
+    active.length;
+
+  document.getElementById("activeTotal").textContent =
+    active.length;
+
+  document.getElementById("pages").textContent =
+    totalPages;
+
+  document.getElementById("avg").textContent =
+    average + "%";
+
+  document.getElementById("homeList").innerHTML =
+    active.length
+      ? active.map(card).join("")
+      : '<p class="muted">まだ作品がありません。</p>';
+
+  renderWorks();
+  renderArchive();
+  renderSchedule();
+  renderCalendar();
+  renderSettings();
+  renderPrinterRecords();
+}
+
+// ======================================
+// 起動処理
+// ======================================
+
+loadData();
+loadPrinterRecords();
+
+applyTheme(settings.theme);
+
+// 最初はカテゴリ選択画面を表示
+document.querySelectorAll(".page").forEach(function (page) {
+  page.classList.remove("active");
+});
+
+document.getElementById("categoryPage").classList.add("active");
+
+document.getElementById("mainNav").style.display = "none";
+
+render();
+
