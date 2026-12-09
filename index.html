@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -6,24 +7,55 @@
   <meta name="theme-color" content="#f8f5f3">
   <title>Atelier Note</title>
   <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="script.js" defer></script>
   <script src="auth.js" defer></script>
 </head>
 
 <body>
 
-<header>
+
+
+<header class="main-header">
   <div class="brand">
     <h1>Atelier Note</h1>
     <p>YOUR PERSONAL CREATIVE SPACE</p>
   </div>
+
+  <button
+    type="button"
+    class="header-settings"
+    onclick="openSettings()">
+    ⚙ 設定
+  </button>
 </header>
+
+
 
 <main>
 
+  <!-- 最初のカテゴリ選択 -->
+  <section id="categoryPage" class="page active">
+    <h2>メニュー</h2>
+    <p class="muted">利用するメニューを選択してください。</p>
+
+    <div class="card">
+      <button class="category-button"
+        onclick="showCategory('progress')">
+        進捗管理
+        <small>作品・締切・作業予定・設定</small>
+      </button>
+
+      <button class="category-button"
+        onclick="showCategory('history')">
+        過去の作品情報
+        <small>完成作品・印刷所・製本情報</small>
+      </button>
+    </div>
+  </section>
+
   <!-- ホーム -->
-  <section id="home" class="page active">
+  <section id="home" class="page">
     <h2>ダッシュボード</h2>
 
     <div class="stats">
@@ -77,7 +109,6 @@
     </div>
 
     <div id="worksList"></div>
-
     <button onclick="newBook()">＋ 作品を追加</button>
   </section>
 
@@ -92,7 +123,7 @@
     <div id="scheduleList"></div>
   </section>
 
-  <!-- カレンダー -->
+  <!-- 作業カレンダー -->
   <section id="calendarPage" class="page">
     <h2>作業カレンダー</h2>
 
@@ -104,7 +135,7 @@
       </div>
 
       <p class="muted">
-        作業できない日をタップして選択してください。
+        作業できない日をタップして設定・解除できます。
       </p>
 
       <div class="weekdays">
@@ -124,164 +155,189 @@
       <h3>作業不可日</h3>
       <div id="offDates"></div>
     </div>
+
+    <button class="gray" onclick="show('settings')">
+      設定に戻る
+    </button>
   </section>
 
   <!-- 完成作品 -->
   <section id="archive" class="page">
     <h2>完成作品</h2>
+
     <p class="muted">
-      完成した作品を保管する場所です。
+      完成した作品や過去に制作した作品を保管できます。
     </p>
+
+    <button onclick="newArchivedBook()">
+      ＋ 完成作品を登録する
+    </button>
 
     <div id="archiveList"></div>
+
+
   </section>
 
-  <!-- 印刷所情報 -->
+  <!-- 印刷所・製本情報 -->
   <section id="printerPage" class="page">
-
-    <h2>印刷所情報</h2>
+    <h2>印刷所・製本情報</h2>
 
     <p class="muted">
-      印刷所ごとの仕様や料金を記録できます。
-      保存した情報はほかの作品でも再利用できます。
+      印刷所や製本仕様、料金などを登録できます。
+      登録した情報は作品に紐づけて再利用できます。
     </p>
 
-    <div class="card">
-      <h3>基本情報</h3>
+    <button type="button" id="printerFormToggle"
+      onclick="togglePrinterForm()">
+      ＋ 印刷所・製本情報を登録する
+    </button>
 
-      <label>印刷所名</label>
-      <input id="printerShop" placeholder="例：〇〇印刷">
+<div id="printerFormHome"></div>
+    <div id="printerFormArea" class="hidden">
 
-      <label>公式サイトURL</label>
-      <input id="printerWebsite" type="url"
-        placeholder="https://example.com">
+      <div class="card">
+        <h3>基本情報</h3>
 
-      <label>プラン名</label>
-      <input id="printerPlan" placeholder="例：スタンダードプラン">
+        <label>印刷所名</label>
+        <input id="printerShop" placeholder="例：〇〇印刷">
 
-      <button type="button" onclick="openPrinterWebsite()">
-        公式サイトを開く ↗
-      </button>
-    </div>
+        <label>公式サイトURL</label>
+        <input id="printerWebsite" type="url"
+          placeholder="https://example.com">
 
-    <div class="card">
-      <h3>本の仕様</h3>
+        <button type="button" class="gray"
+          onclick="openPrinterWebsite()">
+          公式サイトを開く ↗
+        </button>
 
-      <label>サイズ</label>
-      <select id="printerSize">
-        <option value="">未設定</option>
-        <option>A5</option>
-        <option>B5</option>
-        <option>A4</option>
-        <option>B6</option>
-        <option>文庫</option>
-        <option>新書</option>
-        <option>その他</option>
-      </select>
+        <label>プラン名</label>
+        <input id="printerPlan"
+          placeholder="例：スタンダードプラン">
 
-      <label>表紙用紙</label>
-      <input id="coverPaper" placeholder="例：アートポスト180kg">
+        <label>印刷所メモ</label>
+        <textarea id="printerMemoExtra"
+          placeholder="注意事項や次回利用時のメモなど"></textarea>
+      </div>
 
-      <label>表紙加工</label>
-      <input id="coverFinish" placeholder="例：マットPP">
+      <div class="card">
+        <h3>本の仕様</h3>
 
-      <label>本文用紙</label>
-      <input id="bodyPaper" placeholder="例：上質紙90kg">
+        <label>サイズ</label>
+        <select id="printerSize">
+          <option value="">未設定</option>
+          <option>A5</option>
+          <option>B5</option>
+          <option>A4</option>
+          <option>B6</option>
+          <option>文庫</option>
+          <option>新書</option>
+          <option>その他</option>
+        </select>
 
-      <label>遊び紙</label>
-      <input id="flyleaf"
-        placeholder="例：トレーシングペーパー・ピンク">
+        <label>表紙用紙</label>
+        <input id="coverPaper" placeholder="例：アートポスト180kg">
 
-      <label>遊び紙の位置</label>
-      <select id="flyleafPosition">
-        <option value="">未設定</option>
-        <option>前のみ</option>
-        <option>後ろのみ</option>
-        <option>前後</option>
-      </select>
+        <label>表紙加工</label>
+        <input id="coverFinish" placeholder="例：マットPP">
 
-      <label>口絵</label>
-      <input id="frontispiece" placeholder="例：カラー4ページ">
+        <label>本文用紙</label>
+        <input id="bodyPaper" placeholder="例：上質紙90kg">
 
-      <label>ページ数</label>
-      <input id="printPages" type="number"
-        min="0" placeholder="任意">
-    </div>
+        <label>遊び紙</label>
+        <input id="flyleaf"
+          placeholder="例：トレーシングペーパー・ピンク">
 
-    <div class="card">
-      <h3>特殊加工</h3>
+        <label>遊び紙の位置</label>
+        <select id="flyleafPosition">
+          <option value="">未設定</option>
+          <option>前のみ</option>
+          <option>後ろのみ</option>
+          <option>前後</option>
+        </select>
 
-      <label>箔押し</label>
-      <input id="foil" placeholder="例：つや消しゴールド">
+        <label>口絵</label>
+        <input id="frontispiece" placeholder="例：カラー4ページ">
 
-      <label>箔押し位置・デザイン</label>
-      <input id="foilPosition" placeholder="例：表紙タイトル部分">
+        <label>ページ数</label>
+        <input id="printPages" type="number"
+          min="0" placeholder="任意">
+      </div>
 
-      <label>その他の加工</label>
-      <textarea id="otherFinish"
-        placeholder="例：角丸加工、型抜きなど"></textarea>
-    </div>
+      <div class="card">
+        <h3>特殊加工</h3>
 
-    <div class="card">
-      <h3>価格・費用</h3>
+        <label>箔押し</label>
+        <input id="foil" placeholder="例：つや消しゴールド">
 
-      <p class="muted">
-        分かる項目だけ入力してください。
-        合計金額だけの記録もできます。
-      </p>
+        <label>箔押し位置・デザイン</label>
+        <input id="foilPosition"
+          placeholder="例：表紙タイトル部分">
 
-      <label>印刷料金（税込・円）</label>
-      <input id="printPrice" type="number"
-        min="0" placeholder="任意">
+        <label>その他の加工</label>
+        <textarea id="otherFinish"
+          placeholder="例：角丸加工、型抜きなど"></textarea>
+      </div>
 
-      <label>オプション料金（税込・円）</label>
-      <input id="optionPrice" type="number"
-        min="0" placeholder="任意">
+      <div class="card">
+        <h3>価格・費用</h3>
 
-      <label>送料（税込・円）</label>
-      <input id="shippingPrice" type="number"
-        min="0" placeholder="任意">
+        <p class="muted">
+          分かる項目だけ入力してください。
+        </p>
 
-      <label>合計金額（税込・円）</label>
-      <input id="totalPrice" type="number"
-        min="0" placeholder="直接入力もできます">
+        <label>印刷料金（税込・円）</label>
+        <input id="printPrice" type="number"
+          min="0" placeholder="任意">
 
-      <button type="button" class="gray"
-        onclick="calculatePrintPrice()">
-        内訳から合計を計算
-      </button>
-    </div>
+        <label>オプション料金（税込・円）</label>
+        <input id="optionPrice" type="number"
+          min="0" placeholder="任意">
 
-    <div class="card">
-      <h3>メモ</h3>
+        <label>送料（税込・円）</label>
+        <input id="shippingPrice" type="number"
+          min="0" placeholder="任意">
 
-      <textarea id="printerMemoExtra"
-        placeholder="注意事項や次回利用時のメモなど"></textarea>
-    </div>
+        <label>合計金額（税込・円）</label>
+        <input id="totalPrice" type="number"
+          min="0" placeholder="直接入力もできます">
 
-    <div class="work-actions">
-      <button type="button"
-        id="printerSaveButton"
-        onclick="saveOrUpdatePrinterRecord()">
-        印刷所情報を保存
-      </button>
+        <button type="button" class="gray"
+          onclick="calculatePrintPrice()">
+          内訳から合計を計算
+        </button>
+      </div>
+
+      <div class="work-actions">
+        <button type="button" id="printerSaveButton"
+          onclick="saveOrUpdatePrinterRecord()">
+          印刷所・製本情報を保存
+        </button>
+
+        <button type="button" class="gray"
+          onclick="clearPrinterForm(); togglePrinterForm(false)">
+          キャンセル
+        </button>
+      </div>
+
     </div>
 
     <hr>
 
-    <h3>保存した印刷所情報</h3>
-
-    <p class="muted">
-      保存した仕様は、ほかの作品でも再利用できます。
-    </p>
-
+    <h3>登録済みの印刷所・製本情報</h3>
     <div id="printerRecordsList"></div>
-
   </section>
 
   <!-- 設定 -->
-  <section id="settings" class="page">
+
+<section id="settings" class="page">
+  <div class="section-heading">
     <h2>設定</h2>
+    <button type="button" class="gray"
+      onclick="closeSettings()">
+      閉じる
+    </button>
+  </div>
+
 
     <div class="card">
       <h3>テーマカラー</h3>
@@ -305,6 +361,9 @@
 
       <h3>毎週の休み</h3>
       <div id="restChecks" class="rest-days"></div>
+
+      <!-- 作業不可日設定への入口 -->
+      <div id="offDateSettings"></div>
 
       <button onclick="saveSettings()">設定を保存</button>
     </div>
@@ -345,34 +404,37 @@
 </main>
 
 <!-- 下部ナビゲーション -->
-<nav>
-  <button onclick="show('home')">
+<nav id="mainNav" style="display:none;">
+
+  <!-- 進捗管理 -->
+  <button onclick="show('home')" data-nav-category="progress">
     ⌂<small>ホーム</small>
   </button>
 
-  <button onclick="show('works')">
+  <button onclick="show('works')" data-nav-category="progress">
     ▤<small>作品</small>
   </button>
 
-  <button onclick="show('schedule')">
+  <button onclick="show('schedule')" data-nav-category="progress">
     ▦<small>締切</small>
   </button>
 
-  <button onclick="show('calendarPage')">
-    ◷<small>カレンダー</small>
-  </button>
 
-  <button onclick="show('archive')">
+
+  <!-- 過去の作品情報 -->
+  <button onclick="show('archive')" data-nav-category="history">
     ▣<small>完成作品</small>
   </button>
 
-  <button onclick="show('printerPage')">
+  <button onclick="show('printerPage')" data-nav-category="history">
     ▤<small>印刷所</small>
   </button>
 
-  <button onclick="show('settings')">
-    ⚙<small>設定</small>
+  <!-- カテゴリ選択に戻る -->
+  <button onclick="backToCategories()">
+    ↩<small>メニュー</small>
   </button>
+
 </nav>
 
 <!-- 作品登録・編集 -->
@@ -432,22 +494,14 @@
       <label>イベント名</label>
       <input id="eventName" placeholder="イベント名">
 
-      <label>締切日</label>
+      <label>イベント日</label>
       <input type="date" id="deadline">
-
-      <h3>印刷所情報</h3>
-
-      <label>印刷所名</label>
-      <input id="printerName" placeholder="印刷所名">
 
       <label>入稿締切日</label>
       <input type="date" id="printDeadline">
 
-      <label>印刷所URL</label>
-      <input type="url" id="printerUrl" placeholder="https://">
-
-      <label>印刷所メモ</label>
-      <textarea id="printerMemo" rows="2"></textarea>
+      <!-- 印刷所情報は登録済みデータと紐づけ -->
+      <div id="bookPrinterArea"></div>
 
       <label>作品メモ</label>
       <textarea id="memo" rows="3"></textarea>
