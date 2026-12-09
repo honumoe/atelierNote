@@ -1,4 +1,3 @@
-
 "use strict";
 
 // ======================================
@@ -2249,11 +2248,16 @@ function render() {
 // ======================================
 
 function setupSettingsNavigation() {
-  // 下部ナビの「設定」は、設定画面を開く／ホームへ戻るの切り替えにする。
-  // HTML側の onclick と二重実行にならないよう、ここでクリックを処理する。
-  const settingsButton = document.querySelector(
-    '#mainNav button[onclick*="show(\'settings\')"]'
-  );
+  const nav = document.getElementById("mainNav");
+  if (!nav) return;
+
+  // onclick属性の文字列検索に依存せず、「設定」と表示された
+  // 進捗管理用ナビボタンを取得する。
+  const settingsButton = Array.from(nav.querySelectorAll("button"))
+    .find(function (button) {
+      return button.textContent.includes("設定") &&
+        button.dataset.navCategory === "progress";
+    });
 
   if (
     !settingsButton ||
@@ -2265,22 +2269,23 @@ function setupSettingsNavigation() {
   settingsButton.dataset.settingsNavigationReady = "true";
 
   settingsButton.addEventListener("click", function (event) {
+    // HTML側の onclick="show('settings')" と二重実行させない。
     event.preventDefault();
+    event.stopPropagation();
     event.stopImmediatePropagation();
+
+    // 設定画面は進捗管理カテゴリに属するため、カテゴリ状態を先に確定する。
+    currentCategory = "progress";
+    document.querySelectorAll("[data-nav-category]").forEach(function (item) {
+      item.style.display = item.dataset.navCategory === "progress" ? "" : "none";
+    });
+    nav.style.display = "flex";
 
     const settingsPage = document.getElementById("settings");
     const isSettingsOpen =
       settingsPage && settingsPage.classList.contains("active");
 
-    if (currentCategory !== "progress") {
-      showCategory("progress");
-    }
-
-    if (isSettingsOpen) {
-      show("home");
-    } else {
-      show("settings");
-    }
+    show(isSettingsOpen ? "home" : "settings");
   }, true);
 }
 
