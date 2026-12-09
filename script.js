@@ -896,17 +896,32 @@ function restoreBook(id) {
 function ensureWorksSortControl() {
   const list = document.getElementById("worksList");
   if (!list || document.getElementById("worksSort")) return;
+
+  const wrapper = document.createElement("div");
+  wrapper.id = "worksSortControl";
+  wrapper.style.display = "flex";
+  wrapper.style.alignItems = "center";
+  wrapper.style.gap = "8px";
+  wrapper.style.margin = "8px 0";
+
+  const label = document.createElement("span");
+  label.textContent = "並び替え";
+  label.style.whiteSpace = "nowrap";
+
   const select = document.createElement("select");
   select.id = "worksSort";
   select.setAttribute("aria-label", "作品一覧の並び順");
-  select.style.margin = "8px 0";
   select.innerHTML = `
     <option value="newest">登録が新しい順</option>
     <option value="oldest">登録が古い順</option>
-    <option value="priority">優先度順</option>
+    <option value="priorityHigh">優先度が高い順</option>
+    <option value="priorityLow">優先度が低い順</option>
   `;
   select.addEventListener("change", renderWorks);
-  list.parentNode.insertBefore(select, list);
+
+  wrapper.appendChild(label);
+  wrapper.appendChild(select);
+  list.parentNode.insertBefore(wrapper, list);
 }
 
 function registrationTime(book, index) {
@@ -951,11 +966,14 @@ function renderWorks() {
     return { book: book, originalIndex: books.indexOf(book) };
   });
 
-  if (sortMode === "priority") {
+  if (sortMode === "priorityHigh" || sortMode === "priorityLow") {
     const rank = { "高": 0, "中": 1, "低": 2 };
     indexed.sort(function (a, b) {
-      const diff = (rank[a.book.priority || "中"] ?? 1) -
-        (rank[b.book.priority || "中"] ?? 1);
+      const aRank = rank[a.book.priority || "中"] ?? 1;
+      const bRank = rank[b.book.priority || "中"] ?? 1;
+      const diff = sortMode === "priorityHigh"
+        ? aRank - bRank
+        : bRank - aRank;
       return diff || a.originalIndex - b.originalIndex;
     });
   } else {
@@ -2226,6 +2244,33 @@ function render() {
 }
 
 // ======================================
+// 設定ボタンのクリックを確実に処理
+// ======================================
+
+function setupSettingsNavigation() {
+  const settingsButton = document.querySelector(
+    '#mainNav button[onclick*="settings"], .header-settings'
+  );
+
+  if (!settingsButton || settingsButton.dataset.settingsNavigationReady === "true") {
+    return;
+  }
+
+  settingsButton.dataset.settingsNavigationReady = "true";
+
+  settingsButton.addEventListener("click", function (event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    if (currentCategory !== "progress") {
+      showCategory("progress");
+    }
+
+    show("settings");
+  }, true);
+}
+
+// ======================================
 // 起動処理
 // ======================================
 
@@ -2233,6 +2278,7 @@ loadData();
 loadPrinterRecords();
 
 applyTheme(settings.theme);
+setupSettingsNavigation();
 
 // 最初はカテゴリ選択画面を表示
 document.querySelectorAll(".page").forEach(function (page) {
