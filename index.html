@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -7,14 +6,25 @@
   <meta name="theme-color" content="#f8f5f3">
   <title>Atelier Note</title>
   <link rel="stylesheet" href="style.css">
- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=5" defer></script>
-<script src="auth.js?v=6" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="script.js?v=5" defer></script>
+  <script src="auth.js?v=6" defer></script>
 </head>
 
 <body>
 
+<script>
+function toggleSettings() {
+  const settingsPage = document.getElementById("settings");
 
+  if (settingsPage && settingsPage.classList.contains("active")) {
+    show("home");
+  } else {
+    showCategory("progress");
+    show("settings");
+  }
+}
+</script>
 
 <header class="main-header">
   <div class="brand">
@@ -25,12 +35,10 @@
   <button
     type="button"
     class="header-settings"
-    onclick="openSettings()">
+    onclick="toggleSettings()">
     ⚙ 設定
   </button>
 </header>
-
-
 
 <main>
 
@@ -174,8 +182,6 @@
     </button>
 
     <div id="archiveList"></div>
-
-
   </section>
 
   <!-- 印刷所・製本情報 -->
@@ -192,7 +198,7 @@
       ＋ 印刷所・製本情報を登録する
     </button>
 
-<div id="printerFormHome"></div>
+    <div id="printerFormHome"></div>
     <div id="printerFormArea" class="hidden">
 
       <div class="card">
@@ -328,16 +334,10 @@
   </section>
 
   <!-- 設定 -->
-
-<section id="settings" class="page">
-  <div class="section-heading">
-    <h2>設定</h2>
-    <button type="button" class="gray"
-      onclick="closeSettings()">
-      閉じる
-    </button>
-  </div>
-
+  <section id="settings" class="page">
+    <div class="section-heading">
+      <h2>設定</h2>
+    </div>
 
     <div class="card">
       <h3>テーマカラー</h3>
@@ -362,7 +362,6 @@
       <h3>毎週の休み</h3>
       <div id="restChecks" class="rest-days"></div>
 
-      <!-- 作業不可日設定への入口 -->
       <div id="offDateSettings"></div>
 
       <button onclick="saveSettings()">設定を保存</button>
@@ -418,8 +417,6 @@
   <button onclick="show('schedule')" data-nav-category="progress">
     ▦<small>締切</small>
   </button>
-
-
 
   <!-- 過去の作品情報 -->
   <button onclick="show('archive')" data-nav-category="history">
@@ -500,7 +497,6 @@
       <label>入稿締切日</label>
       <input type="date" id="printDeadline">
 
-      <!-- 印刷所情報は登録済みデータと紐づけ -->
       <div id="bookPrinterArea"></div>
 
       <label>作品メモ</label>
