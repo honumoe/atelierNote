@@ -26,14 +26,12 @@ let cloudLoading = false;
 // ======================================
 
 window.openSettings = function() {
-  // 先に進捗管理カテゴリへ切り替える
   showCategory("progress");
-
-  // 設定画面を表示する
   show("settings");
 };
 
 window.closeSettings = function() {
+  showCategory("progress");
   show("home");
 };
 
@@ -75,7 +73,6 @@ function createAuthPanel() {
       id="logoutButton">ログアウト</button>
   `;
 
-  // 設定の見出しの直下に配置する
   const heading = settingsPage.querySelector(".section-heading");
 
   if (heading) {
@@ -272,7 +269,7 @@ async function saveCloudData() {
 
 
 // ======================================
-// 自動保存（連続操作をまとめて保存）
+// 自動保存
 // ======================================
 
 function scheduleCloudSave() {
@@ -296,7 +293,6 @@ async function loadCloudData() {
   cloudLoading = true;
   cloudReady = false;
 
-  // 同期中もステータスはログイン中の表示のままにする
   setAuthStatus(cloudUser.email + " でログイン中です");
 
   const { data, error } = await supabaseClient
@@ -346,7 +342,6 @@ async function loadCloudData() {
     renderPrinterRecords();
 
   } else {
-    // 初回ログイン：端末内のデータをクラウドへ移行
     await saveCloudData();
   }
 
@@ -388,7 +383,6 @@ window.savePrinterRecords = function() {
 async function initializeCloud() {
   createAuthPanel();
 
-  // テーマカラーをバックアップの直前に移動
   const settingsPage = document.getElementById("settings");
 
   const cards = [...settingsPage.querySelectorAll(".card")];
