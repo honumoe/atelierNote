@@ -9,7 +9,6 @@ const SUPABASE_URL =
 
 const SUPABASE_ANON_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhxeWNpY3VhZ3J6eXVpcm1vZnphIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MTkzODUsImV4cCI6MjExMjI5NTM4NX0.FeJfJqd07M3ZR_xjtcW97OiqE-zb_atSWDaLhQnRC68";
-
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_ANON_KEY
@@ -32,7 +31,6 @@ function createAuthPanel() {
   const panel = document.createElement("div");
   panel.className = "card";
   panel.id = "authPanel";
-
   panel.innerHTML = `
     <h3>アカウント・データ同期</h3>
     <p class="muted" id="authStatus">
@@ -47,7 +45,6 @@ function createAuthPanel() {
       <label>パスワード</label>
       <input id="authPassword" type="password"
         autocomplete="current-password" placeholder="パスワード">
-
       <div class="form-buttons">
         <button type="button" id="loginButton">ログイン</button>
         <button type="button" class="gray" id="signupButton">
@@ -60,11 +57,16 @@ function createAuthPanel() {
       id="logoutButton">ログアウト</button>
   `;
 
-  settingsPage.insertBefore(panel, settingsPage.firstChild);
+  // 設定の見出し（閉じるボタン）の直下に配置する
+  const heading = settingsPage.querySelector(".section-heading");
+  if (heading) {
+    heading.insertAdjacentElement("afterend", panel);
+  } else {
+    settingsPage.insertBefore(panel, settingsPage.firstChild);
+  }
 
   document.getElementById("loginButton")
     .addEventListener("click", login);
-
   document.getElementById("signupButton")
     .addEventListener("click", signup);
 
@@ -84,7 +86,6 @@ function setAuthStatus(message) {
 
 function updateAuthDisplay() {
   const loggedIn = !!cloudUser;
-
   document.getElementById("authForm").classList.toggle(
     "hidden", loggedIn
   );
@@ -95,7 +96,7 @@ function updateAuthDisplay() {
 
   if (loggedIn) {
     setAuthStatus(
-      cloudUser.email + " でログイン中"
+      cloudUser.email + " でログイン中です"
     );
   } else {
     setAuthStatus(
@@ -108,7 +109,6 @@ function updateAuthDisplay() {
 // ======================================
 // 新規登録
 // ======================================
-
 async function signup() {
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
@@ -129,7 +129,6 @@ async function signup() {
     email,
     password
   });
-
   if (error) {
     alert("登録できませんでした。\n" + error.message);
     updateAuthDisplay();
@@ -138,6 +137,7 @@ async function signup() {
 
   if (data.session) {
     cloudUser = data.user;
+    updateAuthDisplay();
     await loadCloudData();
     updateAuthDisplay();
   } else {
@@ -151,7 +151,6 @@ async function signup() {
 // ======================================
 // ログイン
 // ======================================
-
 async function login() {
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
@@ -174,8 +173,8 @@ async function login() {
     updateAuthDisplay();
     return;
   }
-
   cloudUser = data.user;
+  updateAuthDisplay();
   await loadCloudData();
   updateAuthDisplay();
 }
@@ -202,7 +201,6 @@ async function logout() {
   alert("ログアウトしました。");
 }
 
-
 // ======================================
 // 保存データの取得
 // ======================================
@@ -225,7 +223,6 @@ async function saveCloudData() {
   if (!cloudUser || !cloudReady || cloudLoading) return;
 
   const data = getAllAppData();
-
   const { error } = await supabaseClient
     .from("user_data")
     .upsert({
@@ -240,14 +237,13 @@ async function saveCloudData() {
     return;
   }
 
-  setAuthStatus(cloudUser.email + " ・同期済み");
+  setAuthStatus(cloudUser.email + " でログイン中です");
 }
 
 
 // ======================================
 // 自動保存（連続操作をまとめて保存）
 // ======================================
-
 function scheduleCloudSave() {
   if (!cloudUser || !cloudReady || cloudLoading) return;
 
@@ -269,8 +265,8 @@ async function loadCloudData() {
   cloudLoading = true;
   cloudReady = false;
 
-  setAuthStatus("データを同期しています。");
-
+  // 同期中もステータスはログイン中の表示のままにする
+  setAuthStatus(cloudUser.email + " でログイン中です");
   const { data, error } = await supabaseClient
     .from("user_data")
     .select("data")
@@ -289,7 +285,6 @@ async function loadCloudData() {
 
     books = Array.isArray(saved.books) ? saved.books : [];
     stages = Array.isArray(saved.stages) ? saved.stages : [...defaultStages];
-
     settings = {
       ...settings,
       ...(saved.settings || {})
@@ -316,7 +311,6 @@ async function loadCloudData() {
     applyTheme(settings.theme);
     render();
     renderPrinterRecords();
-
   } else {
     // 初回ログイン：端末内のデータをクラウドへ移行
     await saveCloudData();
@@ -325,7 +319,7 @@ async function loadCloudData() {
   cloudLoading = false;
   cloudReady = true;
 
-  setAuthStatus(cloudUser.email + " ・同期済み");
+  setAuthStatus(cloudUser.email + " でログイン中です");
 }
 
 
@@ -341,7 +335,6 @@ window.persist = function() {
 };
 
 const originalSavePrinterRecords = window.savePrinterRecords;
-
 window.savePrinterRecords = function() {
   const result = originalSavePrinterRecords();
 
@@ -354,18 +347,51 @@ window.savePrinterRecords = function() {
 
 
 // ======================================
+// 設定画面の開閉
+// ======================================
+
+function setupSettingsToggle() {
+  // 設定画面内の「閉じる」ボタンは使わない
+  const closeButton = document.querySelector(
+    '#settings .section-heading button[onclick*="closeSettings"]'
+  );
+  if (closeButton) closeButton.remove();
+
+  // ヘッダーの「設定」ボタンを、開く／閉じるの切り替えにする
+  const settingsButton = document.querySelector(".header-settings");
+  if (!settingsButton) return;
+
+  settingsButton.addEventListener("click", function(event) {
+    // HTMLに元からある onclick="openSettings()" より先に処理する
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const settingsPage = document.getElementById("settings");
+    const isSettingsOpen = settingsPage &&
+      settingsPage.classList.contains("active");
+
+    if (isSettingsOpen) {
+      closeSettings();
+    } else {
+      openSettings();
+    }
+  }, true);
+}
+
+
+// ======================================
 // 起動
 // ======================================
 
 async function initializeCloud() {
   createAuthPanel();
+  setupSettingsToggle();
 
   // テーマカラーをバックアップの直前に移動
   const settingsPage = document.getElementById("settings");
   const backupCard = settingsPage.querySelector(
     "h3"
   );
-
   const cards = [...settingsPage.querySelectorAll(".card")];
 
   const themeCard = cards.find(card =>
@@ -384,17 +410,18 @@ async function initializeCloud() {
 
   if (data.session) {
     cloudUser = data.session.user;
+    updateAuthDisplay();
     await loadCloudData();
   }
 
   updateAuthDisplay();
-
   supabaseClient.auth.onAuthStateChange(
     async function(event, session) {
       if (event === "SIGNED_IN" && session) {
         cloudUser = session.user;
 
         if (!cloudReady) {
+          updateAuthDisplay();
           await loadCloudData();
         }
 
