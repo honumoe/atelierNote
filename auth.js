@@ -346,37 +346,9 @@ window.savePrinterRecords = function() {
 };
 
 
-// ======================================
-// 設定画面の開閉
-// ======================================
-
-function setupSettingsToggle() {
-  // 設定画面内の「閉じる」ボタンは使わない
-  const closeButton = document.querySelector(
-    '#settings .section-heading button[onclick*="closeSettings"]'
-  );
-  if (closeButton) closeButton.remove();
-
-  // ヘッダーの「設定」ボタンを、開く／閉じるの切り替えにする
-  const settingsButton = document.querySelector(".header-settings");
-  if (!settingsButton) return;
-
-  settingsButton.addEventListener("click", function(event) {
-    // HTMLに元からある onclick="openSettings()" より先に処理する
-    event.preventDefault();
-    event.stopImmediatePropagation();
-
-    const settingsPage = document.getElementById("settings");
-    const isSettingsOpen = settingsPage &&
-      settingsPage.classList.contains("active");
-
-    if (isSettingsOpen) {
-      closeSettings();
-    } else {
-      openSettings();
-    }
-  }, true);
-}
+// 設定画面の開閉は index.html の onclick に任せる。
+// auth.js 側でクリックを横取りすると openSettings() が実行されないため、
+// ここではイベントリスナーを追加しない。
 
 
 // ======================================
@@ -385,7 +357,6 @@ function setupSettingsToggle() {
 
 async function initializeCloud() {
   createAuthPanel();
-  setupSettingsToggle();
 
   // テーマカラーをバックアップの直前に移動
   const settingsPage = document.getElementById("settings");
