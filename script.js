@@ -1,3 +1,4 @@
+
 "use strict";
 
 // ======================================
@@ -278,6 +279,26 @@ function show(id) {
     top: 0,
     behavior: "smooth"
   });
+}
+
+// ======================================
+// 設定画面を開く・閉じる
+// ======================================
+let previousPage = "home";
+
+function openSettings() {
+  const activePage = document.querySelector(".page.active");
+
+  if (activePage && activePage.id !== "settings") {
+    previousPage = activePage.id;
+  }
+
+  currentCategory = "progress";
+  show("settings");
+}
+
+function closeSettings() {
+  show(previousPage);
 }
 
 // ======================================
